@@ -20,7 +20,7 @@ One place for the Paradise City office: **book the meeting rooms** and see **who
 *Holiday planner*
 
 - See **who is off, by name, on every day**, one or two months at a time. On a phone the months are shown below each other.
-- Everyone is in one calendar, in three groups: **full-time employees** of Paradise City (their days off come in automatically from **Sodiwe** every night, and only from there: nobody adds them by hand), **freelancers and other**, and the **French and Austrian team** (these two add their own days off in the app, also half days).
+- Everyone is in one calendar, in three groups: **full-time employees** of Paradise City (their days off come in automatically from **Sodiwe** every day, and only from there: nobody adds them by hand), **freelancers and other**, and the **French and Austrian team** (these two add their own days off in the app, also half days).
 - Public holidays in Belgium are marked. Days when a quarter of the team is off get an amber “n off” badge.
 - Click a day to see everyone who is off, who is off this week, and your own days off.
 - **Every Friday** everyone gets an email: who is off next week (“Full week” or the exact days), plus who has days off planned in the 4 weeks after.
@@ -51,7 +51,7 @@ One place for the Paradise City office: **book the meeting rooms** and see **who
 
 <sub>Screenshots use made-up colleagues, bookings and days off.</sub>
 
-**How it's built:** a React website hosted on **GitHub Pages**, with login, the database and email functions on **Supabase**. Emails are sent through your **Microsoft 365** account. Two scheduled **GitHub Actions** copy the days off from Sodiwe every night and send the weekly email on Fridays. The database enforces every rule (no double bookings, who may add days off for whom, and so on), so nobody can get around them.
+**How it's built:** a React website hosted on **GitHub Pages**, with login, the database and email functions on **Supabase**. Emails are sent through your **Microsoft 365** account. A daily task on a Windows computer copies the days off from Sodiwe (Sodiwe's server only answers certain connections), and a scheduled **GitHub Action** sends the weekly email. The database enforces every rule (no double bookings, who may add days off for whom, and so on), so nobody can get around them.
 
 ---
 
@@ -202,50 +202,39 @@ Only Paradise City's full-time employees (the people in Sodiwe) go on this list.
 
 ### 11. Connect Sodiwe
 
-The days off of full-time employees come from Sodiwe's **Link2Prisma** API ([documentation](https://link2prisma.sodeco.info/documentation/): the manual `MO_Link2Prisma_EN.pdf` and `Schemas/Absences.json`). We only *read* from it. A GitHub Action (**Sync Sodiwe absences**) runs every night at about 05:15. It:
+The days off of full-time employees come from Sodiwe's **Link2Prisma** API ([documentation](https://link2prisma.sodeco.info/documentation/): the manual `MO_Link2Prisma_EN.pdf` and `Schemas/Absences.json`). We only *read* from it. Sodiwe's own address is `https://docs.sodiwe.be/link2prisma/link2prisma.svc` (not the address in the manual). The sync (`scripts/sodiwe-sync.mjs`):
 
-1. asks Link2Prisma for `GET /absences/{date}` (the **approved** absences of all workers of your employer, from a month ago on), with the header `Employer` = your employer number;
+1. asks Link2Prisma for `GET /absences/{date}` (the **approved** absences of all workers of your employer, from a month ago on), with the header `Employer` = your employer number (Paradise City: `29717`), signed with Sodiwe's client certificate;
 2. waits while Sodiwe's queue handles the request (`GET /Result/{id}`, usually a few minutes);
 3. matches the Sodiwe worker numbers to the employee list and stores the days off as periods: one day per absence, several days in a row (also across a weekend or public holiday) become one period, and up to 4.5 hours on a day counts as half a day.
 
-**What to ask Sodiwe (reply to their email):**
+**Where it runs: a Windows computer, every day at 11:00.** Sodiwe's server only answers certain internet connections. GitHub's servers aren't among them, an office computer is. So the sync runs from a Windows computer with Task Scheduler. If the computer is off or asleep at 11:00, it runs as soon as it's back. Each run reads the last month again, so a missed day catches up the next time.
 
-- “The connection on our side is ready. Please create the certificate.” They send a certificate file (`.pfx` or `.p12`), sometimes with a **password**. Ask for read access to the absences of your employer number(s).
-- Whether the API **only accepts certain IP addresses**. GitHub's servers don't have a fixed IP address, so if Sodiwe requires one, the sync has to run from a machine with a fixed address instead.
-- *(Answered: Sodiwe's API address is `https://docs.sodiwe.be/link2prisma/link2prisma.svc`, not the address in the manual. The sync uses it by default.)*
-- Whether your employees' holidays are registered in the **absence calendar** in Prisma. Only those come through the API.
+**Set it up (about 10 minutes, once):**
 
-**Put the certificate in GitHub:**
+1. Fill in the employee list first (step 10), or the sync has nobody to match.
+2. Have ready:
+   - the certificate file Sodiwe sent (`PARADISECITY.pubpri.pfx`);
+   - the Supabase **secret** key: Supabase → **Project Settings → API Keys** → a secret key (`sb_secret_…`), or under *Legacy API keys* the **service_role** key. Keep it secret: it can read and change everything.
+3. On the computer, open **PowerShell** (Start menu, type "PowerShell") and paste:
 
-1. Turn the certificate file into text (base64):
-   - **Mac:** open Terminal and run `base64 -i ~/Downloads/certificate.pfx | pbcopy` (use the real file name). The text is now on your clipboard.
-   - **Windows:** open PowerShell and run `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\Downloads\certificate.pfx")) | Set-Clipboard`.
-2. GitHub → **Settings → Secrets and variables → Actions → Secrets** tab → **New repository secret**, add:
+   ```powershell
+   irm https://raw.githubusercontent.com/quintencasteleyn/meetingroombookerparadisecityoffice/main/scripts/windows/install-sodiwe-sync.ps1 | iex
+   ```
 
-   | Name | Value |
-   |---|---|
-   | `SODIWE_CERT_PFX_BASE64` | paste the text from step 1 |
-   | `SODIWE_CERT_PASSWORD` | *(only if the certificate has a password)* the password. GitHub doesn't accept an empty secret, so leave this one out when there is none. |
-   | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → **Project Settings → API Keys** → the **secret** key (`sb_secret_…`), or under *Legacy API keys* the **service_role** key. Keep this one secret: it can read and change everything. |
+   It installs Node.js if needed (Windows may ask for permission), downloads the sync into `%LOCALAPPDATA%\ParadiseCitySodiwe`, asks for the certificate and the key, **tests the connection**, shows what the sync would change, offers to sync right away, and creates the daily 11:00 task (*Paradise City Office - Sodiwe sync*).
 
-3. **Variables** tab → **New repository variable**, add:
+**Good to know:**
 
-   | Name | Value |
-   |---|---|
-   | `SODIWE_EMPLOYER` | your employer number in Prisma (the *external number* of the employer). More than one: separate with commas |
-   | `SODIWE_BASE_URL` | *(only if Sodiwe gives you another address)* default: `https://docs.sodiwe.be/link2prisma/link2prisma.svc` |
-   | `SODIWE_EXCLUDE_CODES` | *(optional)* absence codes that should never show, e.g. the sick-leave codes, separated by commas |
-   | `SODIWE_ABSENCE_CODES` | *(optional)* if set, **only** these absence codes show |
+- The certificate and the key are stored encrypted with Windows' own protection (DPAPI): only that Windows user on that computer can read them. Nothing secret goes to GitHub.
+- Every run first downloads the latest version of the sync from this repository's `main` branch, so fixes arrive by themselves. That also means whatever is merged into `main` runs on that computer: only merge changes you trust.
+- Each run shows in the planner under **Admin → Holidays → Sodiwe connection**. A log per day is kept in `%LOCALAPPDATA%\ParadiseCitySodiwe\logs` (60 days).
+- To sync right away: **Task Scheduler** → *Paradise City Office - Sodiwe sync* → right-click → **Run**. Or in PowerShell: `powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\ParadiseCitySodiwe\run-sodiwe-sync.ps1" -Mode Sync` (also `-Mode Test` or `-Mode Preview`, which writes nothing).
+- Settings such as the absence codes to leave out are in `%LOCALAPPDATA%\ParadiseCitySodiwe\settings.json` (`ExcludeCodes`, e.g. the sick-leave codes, separated by commas; `AbsenceCodes` to show **only** these codes).
+- To change the certificate or the key, paste the setup line again. To remove everything: `powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\ParadiseCitySodiwe\run-sodiwe-sync.ps1" -Mode Uninstall`.
+- Sodiwe's certificate uses an older type of encryption, which Node only opens with `--openssl-legacy-provider`. The scripts add that switch; add it too when you run the sync yourself.
 
-GitHub → **Actions** → **Sync Sodiwe absences** → **Run workflow** lets you choose what to do. Go through the three options in this order:
-
-1. **Test the connection only** (needs only the certificate, and `SODIWE_EMPLOYER` for the second half): checks that Sodiwe accepts the certificate and how many days off come back for your employer, with the **absence codes** Sodiwe used and how often. Nothing is saved. Use the codes to decide whether to fill in `SODIWE_EXCLUDE_CODES`.
-2. **Show what would change (write nothing)** (also needs `SUPABASE_SERVICE_ROLE_KEY` and the employee list): how many periods of days off it would add, update or remove, and how many Sodiwe numbers aren't on the employee list.
-3. **Sync for real:** **Admin → Holidays → Sodiwe connection** now shows the last sync, including which Sodiwe numbers are missing from the employee list. From now on it runs every night by itself.
-
-> This repository is public, so anyone can read the logs of its GitHub Actions. The sync therefore only ever prints counts there: never names, email addresses, worker numbers or dates. The details are in **Admin → Holidays**.
->
-> Sodiwe's certificate uses an older type of encryption, which Node only opens with `--openssl-legacy-provider`. The GitHub job adds that switch; add it too when you run the script yourself.
+**Still on GitHub (not used now):** the GitHub Action **Sync Sodiwe absences** can run the same sync by hand (*Run workflow*: test, preview or sync), with the certificate as secret `SODIWE_CERT_PFX_BASE64`, `SUPABASE_SERVICE_ROLE_KEY`, and the variables `SODIWE_EMPLOYER`, `SODIWE_BASE_URL`, `SODIWE_EXCLUDE_CODES`, `SODIWE_ABSENCE_CODES`. Its nightly schedule is off, because Sodiwe's server doesn't answer GitHub's servers. Because the repository is public, the sync only ever prints counts in its logs: never names, email addresses, worker numbers or dates.
 
 | The run says | What to do |
 |---|---|
@@ -255,7 +244,9 @@ GitHub → **Actions** → **Sync Sodiwe absences** → **Run workflow** lets yo
 | *401 … no access to this employer* | The certificate's user has no rights on that employer number. Ask Sodiwe to add them. |
 | *404 The given Employer is not found* | Sodiwe doesn't know the value in `SODIWE_EMPLOYER`, or the certificate isn't linked to that employer. Ask Sodiwe for the exact value of the `Employer` header (the employer's external number in Prisma). |
 | *port 443 … doesn't answer* | A firewall at Sodiwe blocks the address the request comes from. GitHub's servers have no fixed address; ask Sodiwe which addresses they accept. |
-| *did not finish the request within 15 minutes* | Sodiwe's queue was slow. The next night's run tries again, or start it again by hand. |
+| *did not finish the request within 15 minutes* | Sodiwe's queue was slow. The next day's run tries again, or start it again by hand. |
+| *Nobody on the employee list has a Sodiwe number yet* | Paste the employee list in **Admin → Holidays** (step 10). |
+| The setup or the task can't run scripts (*execution policy*) | The computer's administrator blocks PowerShell scripts. Ask them to allow it for this task, or use another computer. |
 
 ---
 
@@ -297,7 +288,7 @@ Changes to the SQL go in a **new** file in `supabase/migrations/`, which you run
 
 ## Good to know
 
-- **Free Supabase projects pause after about a week without any activity**, e.g. during the Christmas holidays. You can wake the project up in the Supabase dashboard, or upgrade to the Pro plan to avoid this. Once Sodiwe is connected, the nightly sync keeps the project awake.
+- **Free Supabase projects pause after about a week without any activity**, e.g. during the Christmas holidays. You can wake the project up in the Supabase dashboard, or upgrade to the Pro plan to avoid this. Once Sodiwe is connected, the daily sync keeps the project awake.
 - GitHub runs scheduled actions on a best-effort basis: the Friday email can arrive up to about an hour late when GitHub is busy. If this repository is **public**, GitHub pauses scheduled actions after 60 days without any change to the repository and emails you; click *Enable workflow* in the Actions tab to restart them.
 - The calendars update live: when a colleague books a room or adds days off, you see it right away.
 - Emails with links open a page with a button that finishes the action. This is on purpose: Microsoft's link scanner would otherwise "use up" the one-time link before the colleague clicks it.

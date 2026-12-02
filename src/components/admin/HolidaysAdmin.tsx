@@ -521,12 +521,12 @@ function SodiweCard({ settings }: { settings: AppSettings }) {
     <Card
       title="Sodiwe connection"
       icon={<PlugZap className="size-4" />}
-      subtitle="Every night, GitHub copies the days off of everyone on the employee list from Sodiwe into the planner."
+      subtitle="Every day at 11:00, a Windows computer with Sodiwe access copies the days off of everyone on the employee list from Sodiwe into the planner."
     >
       <div className="space-y-4">
         {!synced ? (
           <Alert tone="info">
-            Not connected yet. Once Sodiwe has sent the certificate, follow “Connect Sodiwe” in the README.
+            Not connected yet. Follow “Connect Sodiwe” in the README to set up the daily sync on a Windows computer.
           </Alert>
         ) : settings.sodeco_last_sync_ok ? (
           <Alert tone="success" icon={<CheckCircle2 className="size-4 text-emerald-500" />}>
@@ -538,8 +538,9 @@ function SodiweCard({ settings }: { settings: AppSettings }) {
           </Alert>
         )}
         <p className="text-xs text-muted">
-          To sync right away: GitHub → Actions → <span className="font-medium">Sync Sodiwe absences</span> → Run workflow.
-          Full-time employees' days off only come from Sodiwe; nobody adds them by hand.
+          To sync right away: on that computer, open Task Scheduler and run{' '}
+          <span className="font-medium">Paradise City Office - Sodiwe sync</span>. Full-time employees' days off only come
+          from Sodiwe; nobody adds them by hand.
         </p>
       </div>
     </Card>

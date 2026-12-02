@@ -71,8 +71,8 @@ export default function FaqPage() {
       <Group title="Holidays">
         <Question q="I'm a full-time employee. How do I book a holiday?">
           <p>
-            Request it in Sodiwe, as you do today. Once it's approved, the holiday planner picks it up during the night,
-            so it shows up here the next morning. You can't add or change these days in the planner yourself: they always
+            Request it in Sodiwe, as you do today. Once it's approved, the holiday planner picks it up the next time it
+            copies from Sodiwe, every day around 11:00. You can't add or change these days in the planner yourself: they always
             come from Sodiwe.
           </p>
         </Question>
@@ -105,7 +105,7 @@ export default function FaqPage() {
         </Question>
         <Question q="My days off are missing or wrong.">
           <p>
-            Full-time employees: check Sodiwe first. The planner copies it every night. Everyone else: change them
+            Full-time employees: check Sodiwe first. The planner copies it every day around 11:00. Everyone else: change them
             yourself. Still not right? Ask one of the admins.
           </p>
           {adminList}

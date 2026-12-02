@@ -1,15 +1,13 @@
 # Copies full-time employees' days off from Sodiwe into the holiday planner.
-# Runs every night; "Run workflow" lets you test the connection, see what
-# would change, or sync right away. Until the Sodiwe certificate is added
-# (README → "Connect Sodiwe") it skips without failing.
+# NOT scheduled: Sodiwe's server (docs.sodiwe.be) doesn't answer GitHub's
+# servers, so the daily sync runs on a Windows computer instead
+# (scripts/windows, README -> "Connect Sodiwe"). This workflow stays for
+# running the sync by hand, should Sodiwe ever accept GitHub's servers.
 # Sodiwe handles requests through a queue, so a run can take a few minutes.
 # This repository is public, so the log only ever shows counts.
 name: Sync Sodiwe absences
 
 on:
-  schedule:
-    # 04:15 UTC = 05:15 or 06:15 in Brussels, before anyone opens the planner.
-    - cron: '15 4 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -26,8 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # The nightly run has no input, so it syncs for real.
-      MODE: ${{ inputs.mode || 'Sync for real' }}
+      MODE: ${{ inputs.mode }}
       SUPABASE_URL: ${{ vars.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       SODIWE_CERT_PFX_BASE64: ${{ secrets.SODIWE_CERT_PFX_BASE64 }}
