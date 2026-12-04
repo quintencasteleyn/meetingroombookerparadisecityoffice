@@ -78,14 +78,16 @@ export default function FaqPage() {
         </Question>
         <Question q="I'm a freelancer or in the French or Austrian team. How do I add my days off?">
           <p>
-            Open Holidays and click “Add days off”. Pick the first and last day. For half a day off, pick the same first
-            and last day and choose the morning or the afternoon. Your colleagues see them straight away.
+            Open Holidays and click the first day off in the calendar, or click “Add days off”. Pick the first and last day.
+            For half a day off, pick the same first and last day and choose the morning or the afternoon. Your colleagues
+            see them straight away.
           </p>
         </Question>
         <Question q="How do I change or remove days off I added?">
           <p>
-            Click one of the days in the calendar, or look under “Your days off” on the right. Use the pencil to change
-            them or the bin to remove them. Days off that come from Sodiwe can only be changed in Sodiwe.
+            Click one of those days in the calendar to change them, or look under “Your days off” on the right and use
+            the pencil to change them or the bin to remove them. Days off that come from Sodiwe can only be changed in
+            Sodiwe.
           </p>
         </Question>
         <Question q="Who can see my days off?">

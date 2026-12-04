@@ -14,6 +14,7 @@ import {
   addsOwnDaysOff,
   absencesByDay,
   addDays,
+  isWorkingDay,
   mondayOf,
   useAbsences,
   usePeople,
@@ -80,6 +81,10 @@ export default function HolidaysPage() {
   const [filter, setFilter] = useLocalPreference<Filter>('pcr-holiday-filter', 'all')
   const [selected, setSelected] = useState(today)
   const [editing, setEditing] = useState<Absence | 'new' | null>(null)
+  // The day that was clicked to add days off (the "Add days off" button starts from the selected day).
+  const [newFrom, setNewFrom] = useState<string | null>(null)
+  const [sodiweHint, setSodiweHint] = useState(false)
+  const [hideSodiweHint, setHideSodiweHint] = useLocalPreference<'0' | '1'>('pcr-hide-sodiwe-hint', '0')
   const [removing, setRemoving] = useState<Absence | null>(null)
   const [working, setWorking] = useState(false)
 
@@ -200,6 +205,25 @@ export default function HolidaysPage() {
   const isEmployee = profile?.work_type === 'employee'
   const myNote = isEmployee ? 'Your days off come from Sodiwe. To change them, change them in Sodiwe.' : null
 
+  // Clicking a day shows who is off. From today on, it also starts adding days off on that day
+  // (or changes yours, if you're already off), and reminds full-time employees to use Sodiwe.
+  const pickDay = useCallback(
+    (day: string) => {
+      setSelected(day)
+      if (day < today || !isWorkingDay(day)) return
+      if (canAddOwn) {
+        const mineThatDay = absences.find(
+          (a) => a.person_email === me && a.start_date <= day && a.end_date >= day && canChange(a),
+        )
+        setNewFrom(day)
+        setEditing(mineThatDay ?? 'new')
+      } else if (isEmployee && hideSodiweHint !== '1') {
+        setSodiweHint(true)
+      }
+    },
+    [today, canAddOwn, absences, me, canChange, isEmployee, hideSodiweHint],
+  )
+
   async function remove() {
     if (!removing) return
     if (removing.id.startsWith(PRACTICE)) {
@@ -224,7 +248,7 @@ export default function HolidaysPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-[1500px] flex-col gap-4 px-3 py-5 sm:px-5">
+    <div className="mx-auto flex max-w-[1760px] flex-col gap-4 px-3 py-5 sm:px-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
         <div className="mr-auto min-w-0 basis-full sm:basis-auto">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{monthTitle(months[0], months[months.length - 1])}</h1>
@@ -279,7 +303,15 @@ export default function HolidaysPage() {
           </span>
         )}
         {(canAddOwn || canAddForOthers) && (
-          <Button variant="primary" size="sm" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
+          <Button
+            variant="primary"
+            size="sm"
+            icon={<Plus className="size-4" />}
+            onClick={() => {
+              setNewFrom(null)
+              setEditing('new')
+            }}
+          >
             {canAddOwn ? 'Add days off' : 'Add days off for a colleague'}
           </Button>
         )}
@@ -303,7 +335,8 @@ export default function HolidaysPage() {
         </span>
       </div>
 
-      <div className="grid items-start gap-4 min-[1180px]:grid-cols-[minmax(0,1fr)_300px]">
+      {/* The day panel sits beside the calendar on wide screens, and below it otherwise, so the months get the room. */}
+      <div className="grid items-start gap-4 min-[1440px]:grid-cols-[minmax(0,1fr)_320px]">
         <div className={`grid items-start gap-4 ${count === 2 ? 'md:grid-cols-2' : ''}`}>
           {months.map((m) => (
             <MonthGrid
@@ -315,7 +348,7 @@ export default function HolidaysPage() {
               today={today}
               selected={selected}
               busyFrom={busyFrom}
-              onSelect={setSelected}
+              onSelect={pickDay}
             />
           ))}
         </div>
@@ -343,11 +376,44 @@ export default function HolidaysPage() {
             void reload()
           }}
           existing={editing === 'new' ? null : editing}
-          defaultDate={selected >= today ? selected : today}
+          defaultDate={newFrom ?? (selected >= today ? selected : today)}
           me={{ email: profile.email, full_name: profile.full_name }}
           people={isAdmin ? selfReporters : null}
           onPractice={practising ? savePractice : undefined}
         />
+      )}
+
+      {sodiweHint && (
+        <Dialog
+          open
+          onClose={() => setSodiweHint(false)}
+          title="Request your holiday in Sodiwe"
+          width="max-w-md"
+          footer={
+            <Button variant="primary" onClick={() => setSodiweHint(false)}>
+              OK
+            </Button>
+          }
+        >
+          <p className="text-sm">
+            As a full-time employee, your days off come from Sodiwe. Request your holiday there, as usual. Once it's
+            approved, it shows up here by itself: the planner copies from Sodiwe every day at 11:00.
+          </p>
+          {canAddForOthers && (
+            <p className="mt-3 text-sm text-muted">
+              To add days off for a freelancer or the French and Austrian team, use “Add days off for a colleague”.
+            </p>
+          )}
+          <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={hideSodiweHint === '1'}
+              onChange={(e) => setHideSodiweHint(e.target.checked ? '1' : '0')}
+              className="accent-[var(--primary)]"
+            />
+            Don't show this again
+          </label>
+        </Dialog>
       )}
 
       {removing && (

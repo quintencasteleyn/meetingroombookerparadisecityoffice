@@ -21,8 +21,9 @@ One place for the Paradise City office: **book the meeting rooms** and see **who
 
 - See **who is off, by name, on every day**, one or two months at a time. On a phone the months are shown below each other.
 - Everyone is in one calendar, in three groups: **full-time employees** of Paradise City (their days off come in automatically from **Sodiwe** every day, and only from there: nobody adds them by hand), **freelancers and other**, and the **French and Austrian team** (these two add their own days off in the app, also half days).
-- Public holidays in Belgium are marked. Days when a quarter of the team is off get an amber “n off” badge.
-- Click a day to see everyone who is off, who is off this week, and your own days off.
+- Public holidays in Belgium are marked. Every day shows how many people are off (“2 off”); the badge turns amber when a quarter of the team, and at least 3 people, are off.
+- Point at a day with the mouse to see the full names of everyone who is off, without clicking.
+- Click a day to see everyone who is off, who is off this week, and your own days off. Freelancers and the French and Austrian team can also click a day to add days off from that day (or change their own). Full-time employees get a reminder to request their holiday in Sodiwe, which they can switch off.
 - **Every Friday** everyone gets an email: who is off next week (“Full week” or the exact days), plus who has days off planned in the 4 weeks after.
 - Colleagues only see *that* someone is off, never why. Leave types and balances stay in Sodiwe, and only the absence codes chosen in the sync come over.
 

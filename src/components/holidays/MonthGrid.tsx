@@ -1,12 +1,13 @@
-import { memo } from 'react'
-import { addDays, publicHolidayName, weekdayOf, type Absence, type Person } from '../../lib/holidays'
+import { memo, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { addDays, partLabel, publicHolidayName, weekdayOf, type Absence, type Person } from '../../lib/holidays'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ]
-const MAX_CHIPS = 3
+const MAX_CHIPS = 4
 
 interface MonthGridProps {
   /** First day of the month, 'YYYY-MM-01'. */
@@ -16,7 +17,7 @@ interface MonthGridProps {
   me: string
   today: string
   selected: string
-  /** From this many people off, the day gets an amber "n off" badge. */
+  /** Every day with someone off shows "n off"; from this many people, in amber. */
   busyFrom: number
   onSelect: (day: string) => void
 }
@@ -41,7 +42,69 @@ export function nameOf(email: string, person: Person | undefined): string {
   return person?.full_name ?? email.split('@')[0]
 }
 
+/** Everyone off on a day, shown while the mouse is over it (only on screens with a mouse). */
+function DayCard({
+  day,
+  anchor,
+  list,
+  personOf,
+  me,
+}: {
+  day: string
+  anchor: DOMRect
+  list: Absence[]
+  personOf: (email: string) => Person | undefined
+  me: string
+}) {
+  const [, m, d] = day.split('-').map(Number)
+  const people = new Set(list.map((a) => a.person_email)).size
+  const width = 256
+  const left = Math.min(Math.max(8, anchor.left + anchor.width / 2 - width / 2), window.innerWidth - width - 8)
+  const fitsBelow = anchor.bottom + 52 + list.length * 28 < window.innerHeight
+  const style = fitsBelow
+    ? { left, width, top: anchor.bottom + 6 }
+    : { left, width, top: anchor.top - 6, transform: 'translateY(-100%)' }
+  return createPortal(
+    <div
+      role="tooltip"
+      style={style}
+      className="fade-in pointer-events-none fixed z-50 rounded-xl border border-line bg-surface p-3 text-sm text-fg shadow-xl"
+    >
+      <p className="mb-2 text-xs font-semibold text-muted">
+        {WEEKDAYS[weekdayOf(day) - 1]} {d} {MONTHS[m - 1]} · {people} off
+      </p>
+      <ul className="space-y-1.5">
+        {list.map((a) => {
+          const person = personOf(a.person_email)
+          return (
+            <li key={a.id} className="flex items-center gap-2">
+              <span className={`${chipClass(a, person, me)} size-2.5 shrink-0 rounded-full`} aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate font-medium">
+                {nameOf(a.person_email, person)}
+                {a.person_email === me && <span className="font-normal text-muted"> (you)</span>}
+              </span>
+              {a.day_part !== 'full' && <span className="shrink-0 text-xs text-muted">{partLabel(a.day_part)}</span>}
+            </li>
+          )
+        })}
+      </ul>
+    </div>,
+    document.body,
+  )
+}
+
+/** Only real mice hover: on a touch screen a tap would leave the card stuck. */
+const canHover = () => typeof window !== 'undefined' && window.matchMedia?.('(hover: hover)').matches
+
 function MonthGrid({ month, byDay, personOf, me, today, selected, busyFrom, onSelect }: MonthGridProps) {
+  const [hover, setHover] = useState<{ day: string; anchor: DOMRect } | null>(null)
+  useEffect(() => {
+    if (!hover) return
+    const hide = () => setHover(null)
+    window.addEventListener('scroll', hide, true)
+    return () => window.removeEventListener('scroll', hide, true)
+  }, [hover])
+
   const [year, monthNumber] = month.split('-').map(Number)
   const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate()
   const lead = weekdayOf(month) - 1
@@ -49,6 +112,7 @@ function MonthGrid({ month, byDay, personOf, me, today, selected, busyFrom, onSe
 
   let workingDays = 0
   let daysOff = 0
+  const sorted = new Map<string, Absence[]>()
   const cells = Array.from({ length: daysInMonth }, (_, i) => {
     const day = addDays(month, i)
     const weekend = weekdayOf(day) > 5
@@ -61,6 +125,7 @@ function MonthGrid({ month, byDay, personOf, me, today, selected, busyFrom, onSe
           ? 1
           : nameOf(a.person_email, personOf(a.person_email)).localeCompare(nameOf(b.person_email, personOf(b.person_email))),
     )
+    sorted.set(day, list)
     if (!weekend && !holiday) {
       workingDays++
       daysOff += list.reduce((sum, a) => sum + (a.day_part === 'full' ? 1 : 0.5), 0)
@@ -72,22 +137,33 @@ function MonthGrid({ month, byDay, personOf, me, today, selected, busyFrom, onSe
       <button
         key={day}
         type="button"
-        onClick={() => onSelect(day)}
+        onClick={() => {
+          setHover(null)
+          onSelect(day)
+        }}
+        onMouseEnter={(e) => {
+          if (list.length && canHover()) setHover({ day, anchor: e.currentTarget.getBoundingClientRect() })
+        }}
+        onMouseLeave={() => setHover(null)}
         aria-label={`${day}: ${label}`}
         aria-pressed={day === selected}
-        className={`relative flex min-h-[84px] min-w-0 flex-col items-stretch gap-0.5 border-b border-r border-line-soft px-[3px] py-1 text-left transition hover:bg-surface-2 @lg:min-h-[104px] @lg:p-1 ${
+        className={`relative flex min-h-[100px] min-w-0 flex-col items-stretch gap-[3px] border-b border-r border-line-soft px-[3px] py-1 text-left transition hover:bg-surface-2 @lg:min-h-[132px] @lg:p-1.5 ${
           holiday ? 'bg-rose-500/8' : weekend ? 'bg-surface-2/70' : 'bg-surface'
         } ${day === selected ? 'z-[1] shadow-[inset_0_0_0_2px_var(--primary)]' : ''} [&:nth-child(7n)]:border-r-0`}
       >
         <span
-          className={`mb-0.5 inline-grid h-[22px] min-w-[22px] place-items-center self-start rounded-full px-1 text-[12.5px] tabular-nums ${
+          className={`mb-0.5 inline-grid h-[22px] min-w-[22px] place-items-center self-start rounded-full px-1 text-[12.5px] tabular-nums @lg:h-6 @lg:min-w-6 @lg:text-[13.5px] ${
             day === today ? 'bg-primary font-semibold text-on-primary' : weekend ? 'text-muted' : 'font-semibold'
           }`}
         >
           {i + 1}
         </span>
-        {people >= busyFrom && (
-          <span className="absolute right-1 top-1.5 rounded bg-amber-500/15 px-1 text-[10px] font-bold text-amber-600 @lg:right-1.5">
+        {people > 0 && (
+          <span
+            className={`absolute right-1 top-1.5 rounded px-1 text-[10px] font-bold @lg:right-1.5 @lg:text-[11px] ${
+              people >= busyFrom ? 'bg-amber-500/15 text-amber-600' : 'bg-surface-2 text-muted'
+            }`}
+          >
             {people} off
           </span>
         )}
@@ -98,7 +174,7 @@ function MonthGrid({ month, byDay, personOf, me, today, selected, busyFrom, onSe
           return (
             <span
               key={a.id}
-              className={`${chipClass(a, person, me)} block truncate rounded-[4px] px-1 py-px text-[10.5px] font-medium leading-tight @lg:rounded-[5px] @lg:px-1 @lg:text-[11.5px]`}
+              className={`${chipClass(a, person, me)} block truncate rounded-[4px] px-1 py-px text-[11px] font-medium leading-tight @lg:rounded-[5px] @lg:px-1.5 @lg:py-0.5 @lg:text-[12.5px]`}
             >
               {first}
               {rest.length > 0 && <span className="hidden @lg:inline"> {rest[rest.length - 1][0]}.</span>}
@@ -111,7 +187,7 @@ function MonthGrid({ month, byDay, personOf, me, today, selected, busyFrom, onSe
           )
         })}
         {list.length > MAX_CHIPS && (
-          <span className="pl-1 text-[10.5px] font-semibold text-muted">+{list.length - MAX_CHIPS} more</span>
+          <span className="pl-1 text-[11px] font-semibold text-muted @lg:text-[12px]">+{list.length - MAX_CHIPS} more</span>
         )}
       </button>
     )
@@ -140,6 +216,9 @@ function MonthGrid({ month, byDay, personOf, me, today, selected, busyFrom, onSe
           <div key={`lead-${i}`} aria-hidden="true" className="border-b border-r border-line-soft bg-surface-2/50" />
         ))}
         {cells}
+        {hover && (
+          <DayCard day={hover.day} anchor={hover.anchor} list={sorted.get(hover.day) ?? []} personOf={personOf} me={me} />
+        )}
         {Array.from({ length: trail }, (_, i) => (
           <div key={`trail-${i}`} aria-hidden="true" className="border-b border-r border-line-soft bg-surface-2/50 [&:nth-child(7n)]:border-r-0" />
         ))}
