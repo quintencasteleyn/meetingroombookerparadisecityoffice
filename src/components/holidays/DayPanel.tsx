@@ -43,7 +43,7 @@ interface DayPanelProps {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="border-b border-line-soft px-4 py-3.5 last:border-b-0">
+    <section className="border-b border-line-soft px-4 py-3.5 last:border-b-0 md:max-[1439px]:border-b-0 md:max-[1439px]:border-r md:max-[1439px]:last:border-r-0">
       <h3 className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-muted">{title}</h3>
       {children}
     </section>
@@ -90,7 +90,7 @@ export default function DayPanel({
   const weekend = weekdayOf(day) > 5
 
   return (
-    <aside className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
+    <aside className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm md:max-[1439px]:grid md:max-[1439px]:grid-cols-3">
       <Section title={day === today ? 'Off today' : 'Off on'}>
         <p className="-mt-1 mb-3 text-[17px] font-bold tracking-tight">{longDay(day)}</p>
         {holiday ? (
