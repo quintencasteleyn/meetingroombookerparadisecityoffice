@@ -2,7 +2,16 @@
 // week or the exact days) plus an overview of the weeks after.
 
 import { escapeHtml, layout } from './email.ts'
-import { addDays, dayLabel, describeWeek, rangeLabel, summarizeWeek, type Absence, type WeekSummary } from './holidays.ts'
+import {
+  addDays,
+  dayLabel,
+  describeWeek,
+  rangeLabel,
+  summarizeWeek,
+  type Absence,
+  type SpecialDay,
+  type WeekSummary,
+} from './holidays.ts'
 
 /** Weeks shown after "next week". */
 export const EXTRA_WEEKS = 4
@@ -24,6 +33,14 @@ function weekTable(week: WeekSummary, emptyText: string): string {
       )}</td>`,
   )
   if (rows.length === 0) rows.push(`<td colspan="2" style="${cell}color:#64748b">${escapeHtml(emptyText)}</td>`)
+  for (const s of week.specialDays) {
+    const note = s.note ? ` · ${s.note}` : ''
+    rows.push(
+      `<td colspan="2" style="${cell}color:#c2410c;font-size:13px;font-weight:600">${escapeHtml(
+        `${rangeLabel(s.start_date, s.end_date)}: ${s.name}${note}`,
+      )}</td>`,
+    )
+  }
   for (const h of week.holidays) {
     rows.push(
       `<td colspan="2" style="${cell}color:#be123c;font-size:13px">${escapeHtml(
@@ -48,9 +65,10 @@ export function buildDigest(
   absences: Absence[],
   nameOf: (email: string) => string,
   link: string,
+  specialDays: SpecialDay[] = [],
 ): Digest {
   const weeks = Array.from({ length: EXTRA_WEEKS + 1 }, (_, i) =>
-    summarizeWeek(addDays(firstMonday, 7 * i), absences, nameOf),
+    summarizeWeek(addDays(firstMonday, 7 * i), absences, nameOf, specialDays),
   )
   const [next, ...later] = weeks
   const nextRange = rangeLabel(next.monday, addDays(next.monday, 4))

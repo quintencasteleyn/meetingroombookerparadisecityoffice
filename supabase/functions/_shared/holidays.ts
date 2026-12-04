@@ -17,6 +17,15 @@ export interface Absence {
   source: 'manual' | 'sodeco'
 }
 
+/** A company day or period an admin marks, e.g. the festival or the group ski trip. */
+export interface SpecialDay {
+  id: string
+  name: string
+  start_date: string
+  end_date: string
+  note: string | null
+}
+
 export interface Person {
   email: string
   full_name: string
@@ -148,6 +157,21 @@ export function absencesByDay(absences: Absence[], from: string, to: string): Ma
   return map
 }
 
+/** Every day in [from, to], weekends included → the special days on that day. */
+export function specialDaysByDay(list: SpecialDay[], from: string, to: string): Map<string, SpecialDay[]> {
+  const map = new Map<string, SpecialDay[]>()
+  for (const s of list) {
+    const start = s.start_date > from ? s.start_date : from
+    const end = s.end_date < to ? s.end_date : to
+    for (let d = start; d <= end; d = addDays(d, 1)) {
+      const day = map.get(d)
+      if (day) day.push(s)
+      else map.set(d, [s])
+    }
+  }
+  return map
+}
+
 /** Morning + afternoon (or two halves) on the same day = the full day. */
 function mergePart(current: DayPart | undefined, next: DayPart): DayPart {
   if (!current) return next
@@ -174,6 +198,8 @@ export interface WeekSummary {
   monday: string
   workingDays: string[]
   holidays: { date: string; name: string }[]
+  /** Special days anywhere in the week, weekend included. */
+  specialDays: SpecialDay[]
   people: PersonWeek[]
 }
 
@@ -181,6 +207,7 @@ export function summarizeWeek(
   monday: string,
   absences: Absence[],
   nameOf: (email: string) => string,
+  specialDays: SpecialDay[] = [],
 ): WeekSummary {
   const weekDays = eachDay(monday, addDays(monday, 4))
   const workingDays = weekDays.filter(isWorkingDay)
@@ -205,7 +232,12 @@ export function summarizeWeek(
   })
   people.sort((a, b) => a.name.localeCompare(b.name))
 
-  return { monday, workingDays, holidays, people }
+  const sunday = addDays(monday, 6)
+  const inWeek = specialDays
+    .filter((s) => s.start_date <= sunday && s.end_date >= monday)
+    .sort((a, b) => a.start_date.localeCompare(b.start_date))
+
+  return { monday, workingDays, holidays, specialDays: inWeek, people }
 }
 
 /** 'Full week', or the exact days: 'Mon 19 – Tue 20 Oct, Thu 22 Oct (morning)'. */

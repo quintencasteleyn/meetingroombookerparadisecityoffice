@@ -94,6 +94,13 @@ body {
   background: #7c3aed;
   color: #ffffff;
 }
+/* Special days (festival, ski trip…): orange, mixed with the theme like the chips. */
+.special-day {
+  background: color-mix(in srgb, #f97316 10%, var(--surface));
+}
+.special-text {
+  color: color-mix(in srgb, #ea580c 78%, var(--fg));
+}
 .chip-requested {
   background: transparent;
   outline: 1px dashed currentColor;

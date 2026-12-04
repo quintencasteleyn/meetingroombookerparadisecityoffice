@@ -11,7 +11,7 @@ import { corsHeaders, json } from '../_shared/cors.ts'
 import { adminClient, appUrl, getCaller } from '../_shared/supabase.ts'
 import { mailFrom, sendMail } from '../_shared/mailer.ts'
 import { buildDigest, EXTRA_WEEKS, type Digest } from '../_shared/digest.ts'
-import { addDays, mondayOf, type Absence } from '../_shared/holidays.ts'
+import { addDays, mondayOf, type Absence, type SpecialDay } from '../_shared/holidays.ts'
 
 type Action = 'scheduled' | 'preview' | 'test' | 'send'
 
@@ -52,7 +52,7 @@ async function loadSettings(admin: SupabaseClient): Promise<Settings> {
 
 async function compose(admin: SupabaseClient, monday: string): Promise<Digest> {
   const lastDay = addDays(monday, 7 * (EXTRA_WEEKS + 1) - 1)
-  const [absences, staff, profiles] = await Promise.all([
+  const [absences, staff, profiles, special] = await Promise.all([
     admin
       .from('absences')
       .select('id, person_email, start_date, end_date, day_part, status, source')
@@ -61,8 +61,15 @@ async function compose(admin: SupabaseClient, monday: string): Promise<Digest> {
       .gte('end_date', monday),
     admin.from('staff').select('email, full_name').eq('active', true),
     admin.from('profiles').select('email, full_name').eq('blocked', false),
+    admin
+      .from('special_days')
+      .select('id, name, start_date, end_date, note')
+      .lte('start_date', lastDay)
+      .gte('end_date', monday),
   ])
   if (absences.error) throw absences.error
+  // Special days are an extra: until their database update has run, the email goes out without them.
+  if (special.error) console.error('Special days not loaded:', special.error.message)
   if (staff.error) throw staff.error
   if (profiles.error) throw profiles.error
 
@@ -76,6 +83,7 @@ async function compose(admin: SupabaseClient, monday: string): Promise<Digest> {
     (absences.data ?? []) as Absence[],
     (email) => names.get(email) ?? email,
     `${appUrl()}#/holidays`,
+    special.error ? [] : ((special.data ?? []) as SpecialDay[]),
   )
 }
 
