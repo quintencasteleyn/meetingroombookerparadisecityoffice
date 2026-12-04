@@ -153,9 +153,16 @@ function Install-ParadiseCitySodiweSync {
       } catch { }
     }
     try {
-      Invoke-WebRequest -UseBasicParsing -TimeoutSec 30 -Uri "$Url/rest/v1/staff?select=email&limit=1" -Headers $headers | Out-Null
+      # Windows PowerShell introduces itself as a browser ("Mozilla/5.0 ..."), and Supabase
+      # refuses secret keys from browsers with 401. So it gets a name of its own here.
+      Invoke-WebRequest -UseBasicParsing -TimeoutSec 30 -UserAgent 'ParadiseCityOffice-SodiweSetup' -Uri "$Url/rest/v1/staff?select=email&limit=1" -Headers $headers | Out-Null
       return $null
     } catch {
+      $status = $null
+      try { $status = [int]$_.Exception.Response.StatusCode } catch { }
+      if ($status -eq 401) {
+        return 'Supabase did not accept the key (401). Check that you copied the whole secret key, from this project.'
+      }
       return "Supabase did not accept the key ($($_.Exception.Message))."
     }
   }
