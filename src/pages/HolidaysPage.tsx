@@ -27,6 +27,29 @@ const MONTHS = [
 
 type Filter = 'all' | 'employee' | 'freelancer' | 'france_austria'
 
+/** Days off an admin adds while viewing the app as a colleague: kept in the page only, never saved. */
+const PRACTICE = 'practice-'
+
+function dayCount(from: string, to: string): number {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
+}
+
+/** The checks the database runs on days off, for practice days off that never reach it. */
+function practiceProblem(row: Absence, others: Absence[], today: string): string | null {
+  if (dayCount(row.start_date, row.end_date) > 366) return 'Add at most one year of days off in one go.'
+  if (row.end_date < addDays(today, -366)) return "Days off more than a year ago can't be added."
+  if (row.start_date > addDays(today, 731)) return 'Days off can be planned at most two years ahead.'
+  const overlaps = others.some(
+    (a) =>
+      a.id !== row.id &&
+      a.start_date <= row.end_date &&
+      a.end_date >= row.start_date &&
+      // A morning and an afternoon on the same day are fine together.
+      !(a.day_part !== 'full' && row.day_part !== 'full' && a.day_part !== row.day_part),
+  )
+  return overlaps ? 'These dates overlap with days off that are already planned.' : null
+}
+
 /** 'YYYY-MM-01' shifted by n months. */
 function shiftMonth(month: string, n: number): string {
   const [y, m] = month.split('-').map(Number)
@@ -47,7 +70,7 @@ function monthTitle(first: string, last: string): string {
 }
 
 export default function HolidaysPage() {
-  const { profile, isAdmin } = useAuth()
+  const { profile, isAdmin, viewAs } = useAuth()
   const toast = useToast()
   const today = nowInBrussels().toISODate()!
   const thisMonth = `${today.slice(0, 8)}01`
@@ -68,10 +91,33 @@ export default function HolidaysPage() {
   const loadFrom = [from, mondayOf(today), mondayOf(selected)].sort()[0]
   const loadTo = [to, addDays(mondayOf(today), 6), selected].sort().reverse()[0]
 
-  const { absences, reload } = useAbsences(loadFrom, loadTo)
-  const { people, byEmail } = usePeople()
+  const { absences: stored, reload } = useAbsences(loadFrom, loadTo)
+  const { people: everyone } = usePeople()
 
   const me = profile?.email ?? ''
+  // An admin viewing the app as a colleague shows up in that colleague's group. When that
+  // group adds its own days off, the admin's real days off make way for practice ones.
+  const practising = viewAs !== null && addsOwnDaysOff(viewAs)
+  const [practice, setPractice] = useState<Absence[]>([])
+  useEffect(() => setPractice([]), [viewAs])
+  const people = useMemo(() => {
+    if (!viewAs || !profile) return everyone
+    const self = { email: me, full_name: profile.full_name, work_type: viewAs, has_account: true }
+    return everyone.some((p) => p.email === me)
+      ? everyone.map((p) => (p.email === me ? { ...p, work_type: viewAs } : p))
+      : [...everyone, self]
+  }, [everyone, viewAs, profile, me])
+  const byEmail = useMemo(() => new Map(people.map((p) => [p.email, p])), [people])
+  const absences = useMemo(
+    () =>
+      practising
+        ? [
+            ...stored.filter((a) => a.person_email !== me),
+            ...practice.filter((a) => a.start_date <= loadTo && a.end_date >= loadFrom),
+          ].sort((a, b) => a.start_date.localeCompare(b.start_date))
+        : stored,
+    [practising, stored, practice, me, loadFrom, loadTo],
+  )
   const personOf = useCallback((email: string) => byEmail.get(email), [byEmail])
   // Days off are added by hand by everyone except full-time employees (whose days
   // off come from Sodiwe only): by themselves, or by an admin for them.
@@ -80,10 +126,11 @@ export default function HolidaysPage() {
   const canAddForOthers = isAdmin && selfReporters.length > 0
   const canChange = useCallback(
     (a: Absence) =>
+      (!practising || a.id.startsWith(PRACTICE)) &&
       a.source === 'manual' &&
       addsOwnDaysOff(byEmail.get(a.person_email)?.work_type) &&
       (isAdmin || (a.person_email === me && canAddOwn)),
-    [isAdmin, me, canAddOwn, byEmail],
+    [practising, isAdmin, me, canAddOwn, byEmail],
   )
 
   const visible = useMemo(
@@ -113,7 +160,7 @@ export default function HolidaysPage() {
       .sort((a, b) => (byEmail.get(a.email)?.full_name ?? a.email).localeCompare(byEmail.get(b.email)?.full_name ?? b.email))
   }, [byDay, today, byEmail])
 
-  const [mine, setMine] = useState<Absence[]>([])
+  const [myStored, setMine] = useState<Absence[]>([])
   const loadMine = useCallback(async () => {
     if (!me) return
     const { data } = await supabase
@@ -127,7 +174,27 @@ export default function HolidaysPage() {
   }, [me, today])
   useEffect(() => {
     void loadMine()
-  }, [loadMine, absences]) // refresh together with the calendar
+  }, [loadMine, stored]) // refresh together with the calendar
+  const mine = useMemo(
+    () =>
+      practising
+        ? practice
+            .filter((a) => a.end_date >= today)
+            .sort((a, b) => a.start_date.localeCompare(b.start_date))
+            .slice(0, 20)
+        : myStored,
+    [practising, practice, today, myStored],
+  )
+
+  const savePractice = useCallback(
+    (row: Absence) => {
+      const problem = practiceProblem(row, practice, today)
+      if (problem) return problem
+      setPractice((list) => [...list.filter((a) => a.id !== row.id), row])
+      return null
+    },
+    [practice, today],
+  )
 
   const dayList = byDay.get(selected) ?? []
   const isEmployee = profile?.work_type === 'employee'
@@ -135,6 +202,12 @@ export default function HolidaysPage() {
 
   async function remove() {
     if (!removing) return
+    if (removing.id.startsWith(PRACTICE)) {
+      setPractice((list) => list.filter((a) => a.id !== removing.id))
+      toast('Practice days off removed. Nothing was saved.')
+      setRemoving(null)
+      return
+    }
     setWorking(true)
     const { error } = await supabase.from('absences').delete().eq('id', removing.id)
     setWorking(false)
@@ -273,6 +346,7 @@ export default function HolidaysPage() {
           defaultDate={selected >= today ? selected : today}
           me={{ email: profile.email, full_name: profile.full_name }}
           people={isAdmin ? selfReporters : null}
+          onPractice={practising ? savePractice : undefined}
         />
       )}
 

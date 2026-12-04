@@ -1,6 +1,6 @@
 # Paradise City Office: status
 
-*Last updated: 2 December 2026*
+*Last updated: 4 December 2026*
 
 ## At a glance
 
@@ -12,7 +12,8 @@
 | FAQ | ✅ Live, including "How do I change my status? Ask one of the admins" |
 | Meeting rooms | ⏸️ Paused: hidden from the menu, Admin and the FAQ. Bookings are kept |
 | Weekly "who's off" email | ⏸️ Built and tested, but the Friday schedule is **off** until your GO |
-| Sodiwe connection | 🟡 **Ready to set up on your computer:** Sodiwe's server answers your connection, not GitHub's. The sync will run there every day at 11:00 (see below) |
+| Sodiwe connection | 🟡 **Being set up on your computer** (4 December). Copies nothing until we know which absence codes are holidays: sick leave stays out |
+| Admin "view as" | ✅ Admins can see and try the app as a colleague of each group; days off added that way are a practice, never saved |
 
 ## Done
 
@@ -24,6 +25,9 @@
 - Weekly email: next week ("Full week" or the exact days) plus the 4 weeks after. Preview and "Send me a test" in Admin → Holidays. The automatic Friday schedule is switched off.
 - Sodiwe sync, built on Sodiwe's own Link2Prisma documentation: reads the approved absences, waits for Sodiwe's queue, matches worker numbers to the employee list.
 - **Daily sync on a Windows computer** (2 December): a one-line setup in PowerShell installs it, asks for the certificate and the Supabase key (stored encrypted for your Windows user only), tests the connection, previews, and creates a task that runs every day at 11:00 (or as soon as the computer is back on). Each run fetches the latest version of the sync from GitHub, so fixes arrive by themselves. The GitHub nightly schedule is switched off.
+- **View the app as a colleague** (4 December): admins pick a group under their name (top right). The menus, the planner and the "Add days off" form then work as for that colleague, with a banner on top. Days off added or changed in that view stay on the page and are never saved; the same checks as the database apply (overlaps, two years ahead). Admin is hidden while viewing; "Back to my admin view" returns.
+- Half days: freelancers and the French and Austrian team pick one day and "Morning only" or "Afternoon only" (the form now says so when a longer period is picked). Full-time employees' half days come from Sodiwe (up to 4.5 hours on a day) and show as ½.
+- **Only holidays from Sodiwe** (decided 4 December): sick leave is out of scope. The sync only copies the absence codes in `HOLIDAY_CODES` (`scripts/sodiwe-sync.mjs`); while that list is empty it copies nothing and says so in Admin → Holidays. The test and the preview list the codes Sodiwe uses.
 - "Test the connection only" option for the Sodiwe sync, which needs nothing but the certificate (and the employer number for the second half).
 - The sync handles the certificate's older encryption type, and works without a certificate password.
 - This repository is public, so the sync only ever prints **counts** in its logs: never names, email addresses, worker numbers or dates.
@@ -37,26 +41,23 @@
 
 ## Waiting on you (in this order)
 
-1. **Admin → Holidays → Add or update employees:** paste the full-time employees (email, full name, Sodiwe worker number), if you haven't yet. Without it the sync has nobody to match. A wrong email is fixed automatically when that person picks their name at first sign-in.
-2. **Set up the daily sync on your computer** (README → step 11, about 10 minutes). Have ready the certificate file (`PARADISECITY.pubpri.pfx`) and the Supabase secret key (Supabase → Project Settings → API Keys). Open PowerShell and paste:
-   ```
-   irm https://raw.githubusercontent.com/quintencasteleyn/meetingroombookerparadisecityoffice/main/scripts/windows/install-sodiwe-sync.ps1 | iex
-   ```
-3. **Tell Claude how it went.** If something fails, paste what the window shows (it's also in `%LOCALAPPDATA%\ParadiseCitySodiwe\logs`).
+1. **Admin → Holidays → Add or update employees:** paste the full-time employees (email, full name, Sodiwe worker number), if you haven't yet. Without it the sync has nobody to match. A wrong email is fixed automatically when that person picks their name at first sign-in. Do this before inviting colleagues: full-time employees pick their name from this list when they sign up.
+2. **Finish the setup on your computer** (started 4 December; README → step 11 has a screen-by-screen guide). At *Copy these days off into the holiday planner now?* type **n** for now.
+3. **Send Claude the line with the absence codes** (*Absence codes: …* from the connection test or the preview), and which of those codes are holidays (Sodiwe or Prisma can tell). Claude then fills in `HOLIDAY_CODES`, and the next daily run copies the holidays.
 
 ## Waiting on Sodiwe
 
-- Nothing blocking. Still open from your first email: are your employees' holidays registered in the absence calendar in Prisma? (Only those come through the API.) The first sync will show it in practice.
+- Possibly: which absence codes are holidays, if you can't see it in Prisma yourself.
+- Still open from your first email: are your employees' holidays registered in the absence calendar in Prisma? (Only those come through the API.) The first preview will show it in practice.
 
 ## Open questions for you
 
-1. **Sick leave:** once the connection test shows which absence codes Sodiwe uses, should sick-leave codes be left out of the planner?
-2. **Weekly email, for the GO:**
+1. **Weekly email, for the GO:**
    - Sender address: the room-booking mailbox, or another one?
    - Recipients: everyone in BCC, or a group address?
    - Day and time: Friday afternoon about next week?
    - Then add `CRON_SECRET` in Supabase and GitHub (README step 9).
-3. **Repository visibility:** the code is public. That's fine for the code (no secrets are in it, and the logs only show counts). Make it private only if you prefer; GitHub Pages on a private repository needs a paid GitHub plan.
+2. **Repository visibility:** the code is public. That's fine for the code (no secrets are in it, and the logs only show counts). Make it private only if you prefer; GitHub Pages on a private repository needs a paid GitHub plan.
 
 ## Good to know
 
@@ -84,5 +85,6 @@
 | #14 | Status: still "Employer not found" after Sodiwe's fix; passed on to the software supplier |
 | #15 | Sodiwe's own address (docs.sodiwe.be); the connection test shows where a connection gets stuck |
 | #16 | Daily Sodiwe sync on a Windows computer at 11:00; GitHub's nightly schedule off |
+| #17 | Admins can view the app as a colleague of each group; only holiday codes come from Sodiwe (no sick leave); screen-by-screen setup guide |
 
 Setup details for every step are in the [README](../README.md).

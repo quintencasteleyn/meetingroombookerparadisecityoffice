@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
-import { CalendarDays, ChevronDown, CircleQuestionMark, LogOut, Palette, ShieldCheck, TreePalm } from 'lucide-react'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { CalendarDays, Check, ChevronDown, CircleQuestionMark, Eye, LogOut, Palette, ShieldCheck, TreePalm } from 'lucide-react'
 import Logo from './Logo'
 import { Avatar } from './ui'
 import WorkTypePrompt from './WorkTypePrompt'
+import { WORK_TYPE_LABEL } from './WorkTypeChoice'
 import { useAuth } from '../context/AuthContext'
 import { ROOMS_ENABLED } from '../lib/features'
+import type { WorkType } from '../lib/types'
+
+const GROUPS: WorkType[] = ['freelancer', 'france_austria', 'employee']
 
 export default function Shell() {
-  const { profile, isAdmin, signOut } = useAuth()
+  const { profile, isAdmin, signOut, viewAs, setViewAs, canViewAs } = useAuth()
+  const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const menu = useRef<HTMLDivElement>(null)
 
@@ -32,6 +37,12 @@ export default function Shell() {
     }`
   // On a phone the tabs show only their icon.
   const label = 'hidden sm:inline'
+
+  function viewAsGroup(group: WorkType | null) {
+    setViewAs(group)
+    setMenuOpen(false)
+    navigate(group ? '/holidays' : '/admin')
+  }
 
   return (
     <div className="min-h-dvh">
@@ -78,9 +89,9 @@ export default function Shell() {
                 <div className="border-b border-line px-4 py-3">
                   <p className="truncate text-sm font-semibold">{profile?.full_name}</p>
                   <p className="truncate text-xs text-muted">{profile?.email}</p>
-                  {isAdmin && (
+                  {canViewAs && (
                     <span className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-primary/12 px-1.5 py-0.5 text-[11px] font-semibold text-primary">
-                      <ShieldCheck className="size-3" /> Admin
+                      <ShieldCheck className="size-3" /> {viewAs ? `Admin, viewing as ${WORK_TYPE_LABEL[viewAs].toLowerCase()}` : 'Admin'}
                     </span>
                   )}
                 </div>
@@ -103,6 +114,32 @@ export default function Shell() {
                 <MenuLink to="/settings" onClick={() => setMenuOpen(false)} icon={<Palette className="size-4" />}>
                   Settings & colours
                 </MenuLink>
+                {canViewAs && (
+                  <div className="border-y border-line py-1">
+                    <p className="px-4 pb-1 pt-1.5 text-xs font-semibold text-muted">View the app as a colleague in</p>
+                    {GROUPS.map((group) => (
+                      <button
+                        key={group}
+                        role="menuitemradio"
+                        aria-checked={viewAs === group}
+                        onClick={() => viewAsGroup(group)}
+                        className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-fg hover:bg-surface-2"
+                      >
+                        {viewAs === group ? <Check className="size-4 text-primary" /> : <Eye className="size-4 text-muted" />}
+                        {WORK_TYPE_LABEL[group]}
+                      </button>
+                    ))}
+                    {viewAs && (
+                      <button
+                        role="menuitem"
+                        onClick={() => viewAsGroup(null)}
+                        className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm font-medium text-primary hover:bg-surface-2"
+                      >
+                        <ShieldCheck className="size-4" /> Back to my admin view
+                      </button>
+                    )}
+                  </div>
+                )}
                 <button
                   role="menuitem"
                   onClick={() => void signOut()}
@@ -114,6 +151,36 @@ export default function Shell() {
             )}
           </div>
         </div>
+        {viewAs && (
+          <div className="border-t border-amber-500/35 bg-amber-500/15">
+            <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 text-[13px] sm:px-5">
+              <Eye className="size-4 shrink-0 text-amber-600" />
+              <p className="min-w-0 flex-1 basis-56">
+                You're seeing the app as a colleague in <span className="font-semibold">{WORK_TYPE_LABEL[viewAs]}</span>.
+                Days off you add or change now are only a practice: nothing is saved.
+              </p>
+              <select
+                aria-label="View the app as a colleague in"
+                className="h-8 rounded-lg border border-line bg-surface px-2 text-[13px]"
+                value={viewAs}
+                onChange={(e) => viewAsGroup(e.target.value as WorkType)}
+              >
+                {GROUPS.map((group) => (
+                  <option key={group} value={group}>
+                    {WORK_TYPE_LABEL[group]}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => viewAsGroup(null)}
+                className="h-8 rounded-lg bg-primary px-3 text-[13px] font-medium text-on-primary hover:opacity-90"
+              >
+                Back to my admin view
+              </button>
+            </div>
+          </div>
+        )}
       </header>
       <main>
         <Outlet />
