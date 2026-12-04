@@ -24,7 +24,7 @@ One place for the Paradise City office: **book the meeting rooms** and see **who
 - Public holidays in Belgium are marked. Days when a quarter of the team is off get an amber “n off” badge.
 - Click a day to see everyone who is off, who is off this week, and your own days off.
 - **Every Friday** everyone gets an email: who is off next week (“Full week” or the exact days), plus who has days off planned in the 4 weeks after.
-- Colleagues only see *that* someone is off, never why. Only holidays come over from Sodiwe: sick leave never shows in the planner, and leave types and balances stay in Sodiwe.
+- Colleagues only see *that* someone is off, never why. Leave types and balances stay in Sodiwe, and only the absence codes chosen in the sync come over.
 
 *Account*
 
@@ -236,14 +236,14 @@ The days off of full-time employees come from Sodiwe's **Link2Prisma** API ([doc
 | `== Saving the settings` | Nothing: it saves them, encrypted. |
 | `== Testing the connection to Sodiwe` | Wait. You see *OK* lines: where the connection comes from, Sodiwe's server is found, the port is open, the certificate is accepted. Then *Sodiwe queued the request…*: Sodiwe's queue takes a few minutes. It ends with *OK: employer 1: … Absence codes: …*. Send that line to Claude: it only holds counts and code numbers. A line starting with *FAILED* means it stopped there: send Claude everything from `== Testing` on. |
 | `== What the sync would change (nothing is written yet)` | Wait. It ends with *Dry run, nothing written. Would add or update … and remove …*. |
-| *Copy these days off into the holiday planner now? [Y/n]* | Only **y** once the holiday codes are set (see "Only holidays" below). Until then, type **n** and press Enter. |
+| *Copy these days off into the holiday planner now? [Y/n]* | Press **Enter** (yes) to fill the planner right away, or **n** to wait for the first daily run. |
 | `== The daily task` and *All set* | Done. Close the window. The task runs every day at 11:00. |
 
 If it stops with a red line *The setup stopped: …*, send that line to Claude and paste the setup line again after fixing it.
 
 **Check that it's there:** Start menu → *Task Scheduler* → **Task Scheduler Library** → *Paradise City Office - Sodiwe sync*, with *Next Run Time* tomorrow at 11:00. After a run, **Admin → Holidays → Sodiwe connection** shows the result.
 
-**Only holidays.** Sick leave and other absences stay out of the planner. Sodiwe sends every absence with a number code, so the sync only copies the codes listed in `HOLIDAY_CODES` at the top of `scripts/sodiwe-sync.mjs`. As long as that list is empty, the sync copies nothing and says *Nothing is copied yet*. The connection test and the preview show which codes Sodiwe uses (*Absence codes: 1 (40×), …*); ask Sodiwe or check in Prisma which ones are holidays, and Claude fills them in. The computer picks the change up at its next run.
+**Which absences.** Sodiwe sends every absence with a number code, and the sync only copies the codes listed in `HOLIDAY_CODES` at the top of `scripts/sodiwe-sync.mjs`: now `100, 138, 200, 201, 800`, the codes in use when the sync started. A code Sodiwe starts using later stays out until it's added there, so new kinds of absence (like sick leave) never appear by themselves. The connection test and the preview list the codes Sodiwe uses (*Absence codes: 100 (12×), …*), and a sync mentions how many days it skipped because of their code. The computer picks up a change to the list at its next run.
 
 **Good to know:**
 
@@ -267,7 +267,8 @@ If it stops with a red line *The setup stopped: …*, send that line to Claude a
 | *port 443 … doesn't answer* | A firewall at Sodiwe blocks the address the request comes from. GitHub's servers have no fixed address; ask Sodiwe which addresses they accept. |
 | *did not finish the request within 15 minutes* | Sodiwe's queue was slow. The next day's run tries again, or start it again by hand. |
 | *Nobody on the employee list has a Sodiwe number yet* | Paste the employee list in **Admin → Holidays** (step 10). |
-| *Nothing is copied yet: which of Sodiwe's absence codes are holidays isn't set* | On purpose, so sick leave never shows. Send Claude the codes the line lists, and which ones are holidays. |
+| *Nothing is copied yet: which of Sodiwe's absence codes are holidays isn't set* | `HOLIDAY_CODES` in `scripts/sodiwe-sync.mjs` is empty. Send Claude the codes the line lists, and which ones should show. |
+| *… skipped because of their absence code* | Sodiwe used a code that isn't in `HOLIDAY_CODES`. If it should show, tell Claude the code (*Absence codes found* lists them). |
 | The setup or the task can't run scripts (*execution policy*) | The computer's administrator blocks PowerShell scripts. Ask them to allow it for this task, or use another computer. |
 
 ---

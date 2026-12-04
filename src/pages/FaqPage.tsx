@@ -90,8 +90,8 @@ export default function FaqPage() {
         </Question>
         <Question q="Who can see my days off?">
           <p>
-            Everyone with an account sees your name on the days you're off. Nobody sees why. Only holidays come over from
-            Sodiwe: sick leave never shows in the planner, and the type of leave and balances stay in Sodiwe.
+            Everyone with an account sees your name on the days you're off. Nobody sees why: the type of leave and
+            balances stay in Sodiwe.
           </p>
         </Question>
         <Question q="What is the weekly email?">
