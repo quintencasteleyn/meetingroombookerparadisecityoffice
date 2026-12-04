@@ -46,8 +46,8 @@
 ## Waiting on you (in this order)
 
 1. **Let the app send email from Microsoft 365** (README steps 4, 6 and 7). "Send me a test" in Admin → Holidays answered *Missing function secret MAIL_FROM* (4 December): the `holiday-digest` function is deployed, but its email settings aren't in Supabase yet. The same settings send the sign-up confirmation and password-reset emails, so do this **before inviting colleagues**:
-   - Microsoft 365: a shared mailbox to send from, an app registration with *Mail.Send* (application permission, admin consent) and a client secret (README step 4).
-   - Supabase → Edge Functions → Secrets: `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MAIL_FROM`, `APP_URL` (README step 6).
+   - Microsoft 365: an app registration with *Mail.Send* (application permission, admin consent) and a client secret (README step 4). No shared mailbox needed: the app sends from **quinten@paradisecity.be** (your choice, 4 December).
+   - Supabase → Edge Functions → Secrets: `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MAIL_FROM` = `quinten@paradisecity.be`, `APP_URL` (README step 6).
    - Supabase → Authentication → Hooks → Send Email hook, plus `SEND_EMAIL_HOOK_SECRET` (README step 7).
    - Then Admin → Holidays → **Send me a test**.
 2. **Run the special days database update** (1 minute): Supabase → SQL Editor → New query → paste [`20261204000000_special_days.sql`](../supabase/migrations/20261204000000_special_days.sql) → Run. Until then, **Admin → Holidays → Special days** shows this same reminder, and the calendar and weekly email simply have no special days.
@@ -62,7 +62,7 @@ Done earlier: the employee list is pasted, the daily sync runs from your compute
 ## Open questions for you
 
 1. **Weekly email, for the GO:**
-   - Sender address: the room-booking mailbox, or another one?
+   - Sender address: ✅ quinten@paradisecity.be (4 December).
    - Recipients: everyone in BCC, or a group address?
    - Day and time: Friday afternoon about next week?
    - Then add `CRON_SECRET` in Supabase and GitHub (README step 9).

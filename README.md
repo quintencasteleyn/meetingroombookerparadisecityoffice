@@ -127,6 +127,7 @@ Then run the other files in `supabase/migrations/` the same way, **in date order
 The app sends all emails (account confirmation, password reset, guest invitations, admin notices, the weekly holiday email) from one mailbox through Microsoft Graph.
 
 1. **Create the sender mailbox.** In the Microsoft 365 admin center → *Teams & groups → Shared mailboxes*, create e.g. **rooms@paradisecity.be**. A shared mailbox needs no licence.
+   *Or* send from an existing mailbox, such as your own (Paradise City uses **quinten@paradisecity.be**): skip this step and put that address in `MAIL_FROM` (step 6). The emails then show that person as the sender, and replies, out-of-office answers and bounces land in their inbox. The app doesn't keep copies in *Sent Items*. To switch to a shared mailbox later, only `MAIL_FROM` changes.
 2. **Register the app.** In [entra.microsoft.com](https://entra.microsoft.com) → *App registrations* → **New registration**:
    - Name: `Paradise City Office`, *Accounts in this organizational directory only*, no redirect URI.
    - Copy the **Application (client) ID** and the **Directory (tenant) ID** from the overview page.
