@@ -124,16 +124,9 @@ Then run the other files in `supabase/migrations/` the same way, **in date order
 
 ### 4. Let the app send email from Microsoft 365
 
-The app sends all emails (account confirmation, password reset, guest invitations, admin notices, the weekly holiday email) from one mailbox through Microsoft Graph.
+The app sends all emails (account confirmation, password reset, guest invitations, admin notices, the weekly holiday email) from one mailbox through Microsoft Graph. Paradise City sends from **quinten@paradisecity.be**; a shared mailbox works the same way, and switching later only changes `MAIL_FROM`.
 
-1. **Create the sender mailbox.** In the Microsoft 365 admin center → *Teams & groups → Shared mailboxes*, create e.g. **rooms@paradisecity.be**. A shared mailbox needs no licence.
-   *Or* send from an existing mailbox, such as your own (Paradise City uses **quinten@paradisecity.be**): skip this step and put that address in `MAIL_FROM` (step 6). The emails then show that person as the sender, and replies, out-of-office answers and bounces land in their inbox. The app doesn't keep copies in *Sent Items*. To switch to a shared mailbox later, only `MAIL_FROM` changes.
-2. **Register the app.** In [entra.microsoft.com](https://entra.microsoft.com) → *App registrations* → **New registration**:
-   - Name: `Paradise City Office`, *Accounts in this organizational directory only*, no redirect URI.
-   - Copy the **Application (client) ID** and the **Directory (tenant) ID** from the overview page.
-3. **API permissions** → *Add a permission* → **Microsoft Graph** → **Application permissions** → **Mail.Send** → Add, then click **Grant admin consent**.
-4. **Certificates & secrets** → *New client secret* (e.g. 24 months) → copy the **Value** straight away. Put a reminder in your calendar to renew it before it expires.
-5. *(Recommended)* Limit the app so it can only send as `rooms@paradisecity.be` and not as any mailbox. Microsoft calls this *RBAC for Applications* (older name: *Application Access Policy*), and you set it up in Exchange Online PowerShell.
+**Step by step: [docs/FINISH-SETUP.md](docs/FINISH-SETUP.md), part 1.** That guide covers this step, the email settings of step 6, and step 7, click by click.
 
 ### 5. Deploy the email and admin functions
 
@@ -143,32 +136,14 @@ The app sends all emails (account confirmation, password reset, guest invitation
 
 ### 6. Give the functions their settings
 
-Supabase → **Edge Functions → Secrets** (or *Project Settings → Edge Functions*) → add:
+Supabase → **Edge Functions → Secrets**:
 
-| Name | Value |
-|---|---|
-| `MS_TENANT_ID` | Directory (tenant) ID from step 4 |
-| `MS_CLIENT_ID` | Application (client) ID from step 4 |
-| `MS_CLIENT_SECRET` | the client secret **Value** from step 4 |
-| `MAIL_FROM` | `rooms@paradisecity.be` |
-| `APP_URL` | `https://quintencasteleyn.github.io/meetingroombookerparadisecityoffice/` |
-| `CRON_SECRET` | see [step 9](#9-the-weekly-holiday-email) |
+- `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MAIL_FROM` and `APP_URL`: see [docs/FINISH-SETUP.md](docs/FINISH-SETUP.md), part 2.
+- `CRON_SECRET`: see [step 9](#9-the-weekly-holiday-email).
 
 ### 7. Configure login and emails in Supabase
 
-1. **Authentication → URL Configuration**
-   - Site URL: your `APP_URL`
-   - Redirect URLs: add your `APP_URL` followed by `**`
-2. **Authentication → Sign In / Providers → Email**
-   - *Confirm email*: **on**
-   - Minimum password length: **8**
-3. **Authentication → Hooks** (or *Auth Hooks*) → **Send Email hook** → enable:
-   - Type: **HTTPS**
-   - URL: `https://<project-ref>.supabase.co/functions/v1/auth-email`
-   - Click **Generate secret**, copy it (it starts with `v1,whsec_`) and **save** the hook.
-   - Go back to **Edge Functions → Secrets** and add `SEND_EMAIL_HOOK_SECRET` = that secret.
-
-From now on, Supabase sends confirmation and password-reset emails through your Microsoft 365 mailbox instead of its own limited mailer.
+Site URL, redirect URLs, email confirmation and the **Send Email hook** that sends confirmation and password-reset emails through Microsoft 365: see [docs/FINISH-SETUP.md](docs/FINISH-SETUP.md), part 4.
 
 ### 8. First sign-in
 
@@ -326,9 +301,7 @@ Changes to the SQL go in a **new** file in `supabase/migrations/`, which you run
 | Problem | Fix |
 |---|---|
 | Website shows *"Almost there"* | The GitHub variables `SUPABASE_URL` / `SUPABASE_ANON_KEY` are missing. Add them and re-run **Deploy website**. |
-| No confirmation / reset email | Check step 7.3 (hook enabled, secret copied) and step 6 (Microsoft secrets). Supabase → Edge Functions → `auth-email` → **Logs** shows the exact error. |
-| *Microsoft login failed* in the logs | Wrong tenant/client ID or secret, or the secret expired. |
-| *Sending email failed (403)* in the logs | Mail.Send is missing admin consent, or the mailbox in `MAIL_FROM` isn't allowed for the app. |
+| No confirmation / reset email, *Microsoft login failed*, *Sending email failed*, *Missing function secret* | See *If something goes wrong* in [docs/FINISH-SETUP.md](docs/FINISH-SETUP.md#if-something-goes-wrong). |
 | Admin page says it can't load users | The `admin-users` function isn't deployed (step 5). |
 | The Holidays page is empty or shows an error | One of the database updates in `supabase/migrations/` hasn't been run yet (step 2). |
 | **Preview** / **Send me a test** gives an error | The `holiday-digest` function isn't deployed (step 5), or the Microsoft secrets are missing (step 6). |
