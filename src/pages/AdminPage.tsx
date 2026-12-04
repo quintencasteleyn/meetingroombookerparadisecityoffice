@@ -9,7 +9,7 @@ import { useRooms } from '../lib/hooks'
 import type { Role, Room, WorkType } from '../lib/types'
 import { appLink } from '../lib/mailto'
 import { ALLOWED_DOMAINS_TEXT } from './AuthPages'
-import HolidaysAdmin from '../components/admin/HolidaysAdmin'
+import HolidaysAdmin, { SodiweStatusLine } from '../components/admin/HolidaysAdmin'
 import { WORK_TYPE_LABEL } from '../components/WorkTypeChoice'
 import { ROOMS_ENABLED } from '../lib/features'
 
@@ -94,6 +94,8 @@ export default function AdminPage() {
           Copy
         </Button>
       </div>
+
+      <SodiweStatusLine onDetails={tab === 'holidays' ? undefined : () => setTab('holidays')} />
 
       {tab === 'users' ? <UsersPanel /> : tab === 'holidays' ? <HolidaysAdmin /> : <RoomsPanel />}
     </div>

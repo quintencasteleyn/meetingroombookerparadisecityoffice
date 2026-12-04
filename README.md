@@ -41,7 +41,7 @@ One place for the Paradise City office: **book the meeting rooms** and see **who
 - Keep the **list of full-time employees** with their Sodiwe numbers (paste it from Excel). Everyone on it shows up in the planner, also without an account.
 - Add, change or remove days off for freelancers and other, and for the French and Austrian team. Full-time employees' days off only come from Sodiwe.
 - Preview the weekly email, send themselves a test, send it right away, switch it off, or send it to a distribution list instead of to everyone.
-- See when Sodiwe last synced and whether it worked.
+- See when Sodiwe last synced, whether it worked and when it runs next, at the top of **Admin** on every tab. It warns when there was no sync for more than a day (for example when the computer was off).
 - **View the app as a colleague** of each group (their name, top right → *View the app as a colleague in*), to see and try what that colleague sees. Days off they add or change in that view are only a practice: nothing is saved.
 
 | Holiday planner | Phone | Admin → Holidays |

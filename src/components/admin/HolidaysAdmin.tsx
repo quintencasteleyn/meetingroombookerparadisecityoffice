@@ -5,6 +5,7 @@ import { Alert, Button, Dialog, Spinner, inputClass } from '../ui'
 import { useToast } from '../../context/ToastContext'
 import { callFunction, friendlyError, supabase } from '../../lib/supabase'
 import { useAppSettings, usePeople, type AppSettings } from '../../lib/holidays'
+import { nowInBrussels } from '../../lib/time'
 
 interface StaffRow {
   email: string
@@ -514,6 +515,48 @@ function EmployeeListCard() {
 // Sodiwe connection
 // ---------------------------------------------------------------------
 
+/** The daily task runs at 11:00 (Brussels time) on the computer that has Sodiwe access. */
+function nextSodiweRun(): string {
+  const now = nowInBrussels()
+  return now < now.set({ hour: 11, minute: 0, second: 0, millisecond: 0 }) ? 'today at 11:00' : 'tomorrow at 11:00'
+}
+
+/** More than a day without any run: the computer was probably off, or the task is gone. */
+function sodiweStale(settings: AppSettings): boolean {
+  const last = settings.sodeco_last_sync_at
+  return !!last && DateTime.now().diff(DateTime.fromISO(last), 'hours').hours > 26
+}
+
+const STALE_HINT =
+  "Is the computer that runs it on, and is the task still in Task Scheduler? It catches up as soon as it's back."
+
+/** One line at the top of Admin: when Sodiwe last synced, whether it worked, and the next run. */
+export function SodiweStatusLine({ onDetails }: { onDetails?: () => void }) {
+  const { settings } = useAppSettings()
+  if (!settings) return null
+  const last = settings.sodeco_last_sync_at
+  const stale = sodiweStale(settings)
+  const [dot, text] = !last
+    ? ['bg-slate-400', 'Not set up yet.']
+    : stale
+      ? ['bg-amber-500', `No sync since ${when(last)}. ${STALE_HINT}`]
+      : settings.sodeco_last_sync_ok
+        ? ['bg-emerald-500', `Last synced ${when(last)}. Next run ${nextSodiweRun()}.`]
+        : ['bg-red-500', `The last sync failed, ${when(last)}. Next run ${nextSodiweRun()}.`]
+  return (
+    <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-line bg-surface px-4 py-3 text-sm">
+      <span className={`size-2.5 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
+      <span className="font-medium">Sodiwe sync</span>
+      <span className="min-w-0 flex-1 basis-64 text-muted">{text}</span>
+      {onDetails && (
+        <button type="button" onClick={onDetails} className="text-sm font-medium text-primary hover:underline">
+          Details
+        </button>
+      )}
+    </div>
+  )
+}
+
 function SodiweCard({ settings }: { settings: AppSettings }) {
   const synced = settings.sodeco_last_sync_at
 
@@ -537,7 +580,13 @@ function SodiweCard({ settings }: { settings: AppSettings }) {
             The last sync failed ({when(synced)}): {settings.sodeco_last_sync_message}
           </Alert>
         )}
+        {sodiweStale(settings) && (
+          <Alert tone="warning">
+            No sync for more than a day. {STALE_HINT}
+          </Alert>
+        )}
         <p className="text-xs text-muted">
+          {synced && <>Next run: {nextSodiweRun()}. </>}
           To sync right away: on that computer, open Task Scheduler and run{' '}
           <span className="font-medium">Paradise City Office - Sodiwe sync</span>. Full-time employees' days off only come
           from Sodiwe; nobody adds them by hand.

@@ -26,6 +26,7 @@
 - Sodiwe sync, built on Sodiwe's own Link2Prisma documentation: reads the approved absences, waits for Sodiwe's queue, matches worker numbers to the employee list.
 - **Daily sync on a Windows computer** (2 December): a one-line setup in PowerShell installs it, asks for the certificate and the Supabase key (stored encrypted for your Windows user only), tests the connection, previews, and creates a task that runs every day at 11:00 (or as soon as the computer is back on). Each run fetches the latest version of the sync from GitHub, so fixes arrive by themselves. The GitHub nightly schedule is switched off.
 - **View the app as a colleague** (4 December): admins pick a group under their name (top right). The menus, the planner and the "Add days off" form then work as for that colleague, with a banner on top. Days off added or changed in that view stay on the page and are never saved; the same checks as the database apply (overlaps, two years ahead). Admin is hidden while viewing; "Back to my admin view" returns.
+- **Sodiwe sync status at the top of Admin** (4 December), on every tab: when it last ran, whether it worked, the next run at 11:00, and a warning when there was no sync for more than a day. **Details** opens Admin → Holidays.
 - Half days: freelancers and the French and Austrian team pick one day and "Morning only" or "Afternoon only" (the form now says so when a longer period is picked). Full-time employees' half days come from Sodiwe (up to 4.5 hours on a day) and show as ½.
 - **First connection from your computer** (4 December): the certificate was accepted and Sodiwe returned 64 days off for 7 employees, with absence codes 100, 138, 200, 201 and 800.
 - **Absence codes:** the sync only copies the codes in `HOLIDAY_CODES` (`scripts/sodiwe-sync.mjs`). You chose to include all five codes in use (4 December). A code Sodiwe starts using later stays out until it's added, so new kinds of absence (like sick leave) don't appear by themselves; the sync reports how many days it skipped because of their code.
@@ -87,5 +88,6 @@
 | #16 | Daily Sodiwe sync on a Windows computer at 11:00; GitHub's nightly schedule off |
 | #17 | Admins can view the app as a colleague of each group; the sync only copies listed absence codes; screen-by-screen setup guide; setup's Supabase key check fixed |
 | #18 | Absence codes 100, 138, 200, 201 and 800 are copied from Sodiwe |
+| #19 | Sodiwe sync status at the top of Admin, with the next run and a warning after a day without sync |
 
 Setup details for every step are in the [README](../README.md).
