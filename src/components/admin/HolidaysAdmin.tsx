@@ -1,10 +1,31 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DateTime } from 'luxon'
-import { CheckCircle2, Eye, Mail, PlugZap, Search, Send, Trash2, TriangleAlert, Upload } from 'lucide-react'
-import { Alert, Button, Dialog, Spinner, inputClass } from '../ui'
+import {
+  CheckCircle2,
+  Eye,
+  Mail,
+  PartyPopper,
+  Pencil,
+  PlugZap,
+  Plus,
+  Search,
+  Send,
+  Trash2,
+  TriangleAlert,
+  Upload,
+} from 'lucide-react'
+import { Alert, Button, Dialog, Field, Spinner, inputClass } from '../ui'
 import { useToast } from '../../context/ToastContext'
 import { callFunction, friendlyError, supabase } from '../../lib/supabase'
-import { useAppSettings, usePeople, type AppSettings } from '../../lib/holidays'
+import {
+  SPECIAL_DAY_COLUMNS,
+  isMissingTable,
+  rangeLabel,
+  useAppSettings,
+  usePeople,
+  type AppSettings,
+  type SpecialDay,
+} from '../../lib/holidays'
 import { nowInBrussels } from '../../lib/time'
 
 interface StaffRow {
@@ -96,9 +117,264 @@ export default function HolidaysAdmin() {
   return (
     <div className="space-y-5">
       <WeeklyEmailCard settings={settings} reload={reload} />
+      <SpecialDaysCard />
       <EmployeeListCard />
       <SodiweCard settings={settings} />
     </div>
+  )
+}
+
+// ---------------------------------------------------------------------
+// Special days (festival, ski trip…)
+// ---------------------------------------------------------------------
+
+function SpecialDaysCard() {
+  const toast = useToast()
+  const today = nowInBrussels().toISODate()!
+  const [list, setList] = useState<SpecialDay[] | null>(null)
+  const [missing, setMissing] = useState(false)
+  const [editing, setEditing] = useState<SpecialDay | 'new' | null>(null)
+  const [removing, setRemoving] = useState<SpecialDay | null>(null)
+  const [working, setWorking] = useState(false)
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('special_days')
+      .select(SPECIAL_DAY_COLUMNS)
+      .gte('end_date', today)
+      .order('start_date')
+    setMissing(isMissingTable(error))
+    if (error && !isMissingTable(error)) toast(friendlyError(error), 'error')
+    setList((data as SpecialDay[]) ?? [])
+  }, [toast, today])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  async function remove() {
+    if (!removing) return
+    setWorking(true)
+    const { error } = await supabase.from('special_days').delete().eq('id', removing.id)
+    setWorking(false)
+    if (error) return toast(friendlyError(error), 'error')
+    toast(`${removing.name} is removed.`)
+    setRemoving(null)
+    await load()
+  }
+
+  return (
+    <Card
+      title="Special days"
+      icon={<PartyPopper className="size-4" />}
+      subtitle="Days everyone should know about, like the festival or the group ski trip. Everyone sees them in orange in the calendar, and in the weekly email. They don't change anyone's days off."
+      actions={
+        !missing && (
+          <Button size="sm" variant="primary" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
+            Add a special day
+          </Button>
+        )
+      }
+    >
+      {!list ? (
+        <Spinner label="Loading special days…" />
+      ) : missing ? (
+        <Alert tone="warning">
+          One database update first: run <span className="font-mono text-[13px]">20261204000000_special_days.sql</span>{' '}
+          (in <span className="font-mono text-[13px]">supabase/migrations</span>) in Supabase → SQL Editor → New query →
+          Run. Then reload this page.
+        </Alert>
+      ) : list.length === 0 ? (
+        <p className="text-sm text-muted">
+          No special days coming up. Click <span className="font-medium">Add a special day</span> to add one.
+        </p>
+      ) : (
+        <ul className="divide-y divide-line-soft rounded-xl border border-line">
+          {list.map((s) => (
+            <li key={s.id} className="flex items-center gap-3 px-3 py-2.5">
+              <span className="special-day grid size-8 shrink-0 place-items-center rounded-lg">
+                <PartyPopper className="special-text size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{s.name}</p>
+                <p className="truncate text-xs text-muted">
+                  {rangeLabel(s.start_date, s.end_date)}
+                  {s.note && ` · ${s.note}`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditing(s)}
+                className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-fg"
+                aria-label={`Change ${s.name}`}
+              >
+                <Pencil className="size-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setRemoving(s)}
+                className="rounded-md p-1.5 text-muted hover:bg-red-500/10 hover:text-red-600"
+                aria-label={`Remove ${s.name}`}
+              >
+                <Trash2 className="size-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {editing && (
+        <SpecialDayDialog
+          existing={editing === 'new' ? null : editing}
+          defaultDate={today}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null)
+            void load()
+          }}
+        />
+      )}
+
+      {removing && (
+        <Dialog
+          open
+          onClose={() => setRemoving(null)}
+          title="Remove this special day?"
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setRemoving(null)}>
+                Keep it
+              </Button>
+              <Button variant="danger" loading={working} onClick={remove}>
+                Remove
+              </Button>
+            </>
+          }
+        >
+          <p className="text-sm">
+            <span className="font-semibold">{removing.name}</span> ({rangeLabel(removing.start_date, removing.end_date)})
+            disappears from the calendar and the weekly email.
+          </p>
+        </Dialog>
+      )}
+    </Card>
+  )
+}
+
+function SpecialDayDialog({
+  existing,
+  defaultDate,
+  onClose,
+  onSaved,
+}: {
+  existing: SpecialDay | null
+  defaultDate: string
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const toast = useToast()
+  const [name, setName] = useState(existing?.name ?? '')
+  const [from, setFrom] = useState(existing?.start_date ?? defaultDate)
+  const [to, setTo] = useState(existing?.end_date ?? defaultDate)
+  const [note, setNote] = useState(existing?.note ?? '')
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setError(null)
+    const row = { name: name.trim(), start_date: from, end_date: to, note: note.trim() || null }
+    if (!row.name) return setError('Give the special day a name.')
+    if (!from || !to) return setError('Pick a first and a last day.')
+    if (to < from) return setError('The last day is before the first day.')
+    if ((Date.parse(to) - Date.parse(from)) / 86_400_000 > 92) return setError('A special day lasts at most 3 months.')
+    setSaving(true)
+    const { error: err } = existing
+      ? await supabase.from('special_days').update(row).eq('id', existing.id)
+      : await supabase.from('special_days').insert(row)
+    setSaving(false)
+    if (err) return setError(friendlyError(err))
+    toast(existing ? 'Your changes are saved.' : `${row.name} is added. Everyone sees it in the calendar now.`)
+    onSaved()
+  }
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={existing ? 'Change the special day' : 'Add a special day'}
+      width="max-w-md"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" form="special-day-form" loading={saving}>
+            {existing ? 'Save changes' : 'Add'}
+          </Button>
+        </>
+      }
+    >
+      <form id="special-day-form" onSubmit={submit} className="space-y-4">
+        <Field label="Name" hint="Shown on every day of it, so keep it short. An emoji works too.">
+          {(id) => (
+            <input
+              id={id}
+              className={inputClass}
+              value={name}
+              maxLength={60}
+              placeholder="e.g. 🎪 Festival or ⛷️ Group ski trip"
+              onChange={(e) => setName(e.target.value)}
+              required
+              autoFocus
+            />
+          )}
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="First day">
+            {(id) => (
+              <input
+                id={id}
+                type="date"
+                className={inputClass}
+                value={from}
+                onChange={(e) => {
+                  setFrom(e.target.value)
+                  if (!to || to < e.target.value) setTo(e.target.value)
+                }}
+                required
+              />
+            )}
+          </Field>
+          <Field label="Last day">
+            {(id) => (
+              <input
+                id={id}
+                type="date"
+                className={inputClass}
+                value={to}
+                min={from}
+                onChange={(e) => setTo(e.target.value)}
+                required
+              />
+            )}
+          </Field>
+        </div>
+        <Field label="Note (optional)" hint="One line everyone sees with it.">
+          {(id) => (
+            <input
+              id={id}
+              className={inputClass}
+              value={note}
+              maxLength={200}
+              placeholder="e.g. Everyone works on site"
+              onChange={(e) => setNote(e.target.value)}
+            />
+          )}
+        </Field>
+        {error && <Alert tone="error">{error}</Alert>}
+      </form>
+    </Dialog>
   )
 }
 

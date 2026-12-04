@@ -16,8 +16,10 @@ import {
   addDays,
   isWorkingDay,
   mondayOf,
+  specialDaysByDay,
   useAbsences,
   usePeople,
+  useSpecialDays,
   type Absence,
 } from '../lib/holidays'
 
@@ -98,6 +100,8 @@ export default function HolidaysPage() {
 
   const { absences: stored, reload } = useAbsences(loadFrom, loadTo)
   const { people: everyone } = usePeople()
+  const { specialDays } = useSpecialDays(loadFrom, loadTo)
+  const specialsByDay = useMemo(() => specialDaysByDay(specialDays, loadFrom, loadTo), [specialDays, loadFrom, loadTo])
 
   const me = profile?.email ?? ''
   // An admin viewing the app as a colleague shows up in that colleague's group. When that
@@ -333,6 +337,11 @@ export default function HolidaysPage() {
         <span className="inline-flex items-center gap-1.5">
           <span className="size-3 rounded-sm border border-rose-500/60 bg-rose-500/10" /> public holiday
         </span>
+        {specialDays.length > 0 && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="special-day size-3 rounded-sm border border-orange-500/60" /> special day
+          </span>
+        )}
       </div>
 
       {/* The day panel sits beside the calendar on wide screens, and below it otherwise, so the months get the room. */}
@@ -343,6 +352,7 @@ export default function HolidaysPage() {
               key={m}
               month={m}
               byDay={byDay}
+              specialsByDay={specialsByDay}
               personOf={personOf}
               me={me}
               today={today}
@@ -356,6 +366,7 @@ export default function HolidaysPage() {
           day={selected}
           today={today}
           list={[...dayList].sort((a, b) => (a.person_email === me ? -1 : b.person_email === me ? 1 : 0))}
+          specials={specialsByDay.get(selected) ?? []}
           week={week}
           mine={mine}
           myNote={myNote}

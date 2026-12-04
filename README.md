@@ -23,6 +23,7 @@ One place for the Paradise City office: **book the meeting rooms** and see **who
 - Everyone is in one calendar, in three groups: **full-time employees** of Paradise City (their days off come in automatically from **Sodiwe** every day, and only from there: nobody adds them by hand), **freelancers and other**, and the **French and Austrian team** (these two add their own days off in the app, also half days).
 - Public holidays in Belgium are marked. Every day shows how many people are off (“2 off”); the badge turns amber when a quarter of the team, and at least 3 people, are off.
 - Point at a day with the mouse to see the full names of everyone who is off, without clicking.
+- **Special days** that the admins add, like the festival or the group ski trip, show in orange with their name, also in the weekly email.
 - Click a day to see everyone who is off, who is off this week, and your own days off. Freelancers and the French and Austrian team can also click a day to add days off from that day (or change their own). Full-time employees get a reminder to request their holiday in Sodiwe, which they can switch off.
 - **Every Friday** everyone gets an email: who is off next week (“Full week” or the exact days), plus who has days off planned in the 4 weeks after.
 - Colleagues only see *that* someone is off, never why. Leave types and balances stay in Sodiwe, and only the absence codes chosen in the sync come over.
@@ -41,6 +42,7 @@ One place for the Paradise City office: **book the meeting rooms** and see **who
 - Block, unblock or delete colleagues, give other colleagues admin rights, and change anyone's **group**.
 - Keep the **list of full-time employees** with their Sodiwe numbers (paste it from Excel). Everyone on it shows up in the planner, also without an account.
 - Add, change or remove days off for freelancers and other, and for the French and Austrian team. Full-time employees' days off only come from Sodiwe.
+- Add **special days** in **Admin → Holidays**: a name (an emoji works too), the first and last day, and an optional note, like "🎪 Festival" or "⛷️ Group ski trip · Bus leaves at 7:00". Everyone sees them in the calendar and in the weekly email; they don't change anyone's days off.
 - Preview the weekly email, send themselves a test, send it right away, switch it off, or send it to a distribution list instead of to everyone.
 - See when Sodiwe last synced, whether it worked and when it runs next, at the top of **Admin** on every tab. It warns when there was no sync for more than a day (for example when the computer was off).
 - **View the app as a colleague** of each group (their name, top right → *View the app as a colleague in*), to see and try what that colleague sees. Days off they add or change in that view are only a practice: nothing is saved.
@@ -61,7 +63,7 @@ One place for the Paradise City office: **book the meeting rooms** and see **who
 
 If the room booker is already live, you only need these steps. Each one is explained in full further down.
 
-1. **Database:** run [`20261016000000_holiday_planner.sql`](supabase/migrations/20261016000000_holiday_planner.sql), [`20261026000000_days_off_freelancers_only.sql`](supabase/migrations/20261026000000_days_off_freelancers_only.sql) and [`20261117000000_three_groups.sql`](supabase/migrations/20261117000000_three_groups.sql) from `supabase/migrations/`, in that order, in the Supabase SQL Editor ([step 2](#2-create-the-database)). Running one of these a second time is harmless.
+1. **Database:** run [`20261016000000_holiday_planner.sql`](supabase/migrations/20261016000000_holiday_planner.sql), [`20261026000000_days_off_freelancers_only.sql`](supabase/migrations/20261026000000_days_off_freelancers_only.sql) and [`20261117000000_three_groups.sql`](supabase/migrations/20261117000000_three_groups.sql) and [`20261204000000_special_days.sql`](supabase/migrations/20261204000000_special_days.sql) from `supabase/migrations/`, in that order, in the Supabase SQL Editor ([step 2](#2-create-the-database)). Running one of these a second time is harmless.
 2. **Code:** merge this branch into `main`. GitHub then publishes the new website and deploys the new `holiday-digest` function by itself. Check that both **Deploy website** and **Deploy Supabase functions** turn green in the **Actions** tab. If the functions one didn't run, start it with **Run workflow** ([step 5](#5-deploy-the-email-and-admin-functions)).
 3. **Weekly email:** create the `CRON_SECRET` and add it to both Supabase and GitHub ([step 9](#9-the-weekly-holiday-email)).
 4. **Employee list:** paste the full-time employees into **Admin → Holidays** ([step 10](#10-fill-in-the-employee-list)).
@@ -98,6 +100,7 @@ Then run the other files in `supabase/migrations/` the same way, **in date order
 | `20261016000000_holiday_planner.sql` | the holiday planner: work status, employee list, days off, weekly email settings |
 | `20261026000000_days_off_freelancers_only.sql` | days off are only added by hand for people who aren't full-time employees; full-time employees' come from Sodiwe only |
 | `20261117000000_three_groups.sql` | three groups (full-time employee, freelancers and other, French and Austrian team); full-time employees pick their name from the employee list |
+| `20261204000000_special_days.sql` | special days that admins add (festival, ski trip…), shown in the calendar and the weekly email |
 
 > Tip: to check what's already been run, open **Table Editor**. If you see the tables `staff`, `absences` and `app_settings`, the holiday planner file has been run.
 

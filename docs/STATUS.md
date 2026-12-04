@@ -28,6 +28,7 @@
 - **View the app as a colleague** (4 December): admins pick a group under their name (top right). The menus, the planner and the "Add days off" form then work as for that colleague, with a banner on top. Days off added or changed in that view stay on the page and are never saved; the same checks as the database apply (overlaps, two years ahead). Admin is hidden while viewing; "Back to my admin view" returns.
 - **Sodiwe sync status at the top of Admin** (4 December), on every tab: when it last ran, whether it worked, the next run at 11:00, and a warning when there was no sync for more than a day. **Details** opens Admin → Holidays.
 - **Bigger calendar, names on hover, click to add** (4 December): every day shows its count ("2 off"; amber when a quarter of the team and at least 3 people are off). Pointing at a day shows everyone's full name without clicking. Freelancers and the French and Austrian team click a day to add days off from that day, or to change their own. Full-time employees who click a day are reminded to request their holiday in Sodiwe ("Don't show this again" turns it off). The calendar is larger, and below 1440 px wide the "who is off" panel moves under it.
+- **Special days** (4 December): admins add company days or periods in **Admin → Holidays → Special days** (name, first and last day, optional note), like the festival or the group ski trip. Everyone sees them in orange in the calendar (also on weekends), in the hover card and the day panel, and in the weekly email for the weeks it covers. They don't change days off or the working-day counts. Needs the database update `20261204000000_special_days.sql`.
 - Half days: freelancers and the French and Austrian team pick one day and "Morning only" or "Afternoon only" (the form now says so when a longer period is picked). Full-time employees' half days come from Sodiwe (up to 4.5 hours on a day) and show as ½.
 - **First connection from your computer** (4 December): the certificate was accepted and Sodiwe returned 64 days off for 7 employees, with absence codes 100, 138, 200, 201 and 800.
 - **Absence codes:** the sync only copies the codes in `HOLIDAY_CODES` (`scripts/sodiwe-sync.mjs`). You chose to include all five codes in use (4 December). A code Sodiwe starts using later stays out until it's added, so new kinds of absence (like sick leave) don't appear by themselves; the sync reports how many days it skipped because of their code.
@@ -49,7 +50,8 @@
    - Supabase → Edge Functions → Secrets: `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MAIL_FROM`, `APP_URL` (README step 6).
    - Supabase → Authentication → Hooks → Send Email hook, plus `SEND_EMAIL_HOOK_SECRET` (README step 7).
    - Then Admin → Holidays → **Send me a test**.
-2. **Send the team email.** A draft "Who's off? Our new holiday planner" is in the Drafts folder of quinten@paradisecity.be: add the recipients, and fill in the date of the first Friday email (or write "This starts soon") before sending.
+2. **Run the special days database update** (1 minute): Supabase → SQL Editor → New query → paste [`20261204000000_special_days.sql`](../supabase/migrations/20261204000000_special_days.sql) → Run. Until then, **Admin → Holidays → Special days** shows this same reminder, and the calendar and weekly email simply have no special days.
+3. **Send the team email.** A draft "Who's off? Our new holiday planner" is in the Drafts folder of quinten@paradisecity.be: add the recipients, and fill in the date of the first Friday email (or write "This starts soon") before sending.
 
 Done earlier: the employee list is pasted, the daily sync runs from your computer, and the planner shows the full-time employees' days off.
 
@@ -96,5 +98,7 @@ Done earlier: the employee list is pasted, the daily sync runs from your compute
 | #18 | Absence codes 100, 138, 200, 201 and 800 are copied from Sodiwe |
 | #19 | Sodiwe sync status at the top of Admin, with the next run and a warning after a day without sync |
 | #20 | Bigger calendar, a count on every day, names on hover, click a day to add days off (Sodiwe reminder for full-time employees) |
+| #21 | Status: the Microsoft 365 email setup is next |
+| #22 | Special days (festival, ski trip…) added by admins, in the calendar and the weekly email |
 
 Setup details for every step are in the [README](../README.md).

@@ -83,6 +83,12 @@ export default function FaqPage() {
             see them straight away.
           </p>
         </Question>
+        <Question q="What are the orange days in the calendar?">
+          <p>
+            Special days that the admins add, like the festival or the group ski trip. Point at the day or click it to see
+            the dates and any note. They're also in the weekly email. They don't count as days off.
+          </p>
+        </Question>
         <Question q="How do I change or remove days off I added?">
           <p>
             Click one of those days in the calendar to change them, or look under “Your days off” on the right and use

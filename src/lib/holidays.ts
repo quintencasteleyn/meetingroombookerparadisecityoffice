@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase'
-import type { Absence, Person } from '../../supabase/functions/_shared/holidays'
+import type { Absence, Person, SpecialDay } from '../../supabase/functions/_shared/holidays'
 
 export * from '../../supabase/functions/_shared/holidays'
 
@@ -70,6 +70,41 @@ export function useAbsences(from: string, to: string) {
   }, [from, reload])
 
   return { absences, loading, reload }
+}
+
+export const SPECIAL_DAY_COLUMNS = 'id, name, start_date, end_date, note'
+
+/** The special days' table isn't there yet: its database update hasn't been run. */
+export function isMissingTable(error: { code?: string } | null): boolean {
+  return error?.code === 'PGRST205' || error?.code === '42P01'
+}
+
+/** Special days overlapping [from, to] (festival, ski trip…). Empty until their database update has run. */
+export function useSpecialDays(from: string, to: string) {
+  const [specialDays, setSpecialDays] = useState<SpecialDay[]>([])
+  const request = useRef(0)
+
+  const reload = useCallback(async () => {
+    const id = ++request.current
+    const { data, error } = await supabase
+      .from('special_days')
+      .select(SPECIAL_DAY_COLUMNS)
+      .lte('start_date', to)
+      .gte('end_date', from)
+      .order('start_date')
+    if (id !== request.current) return
+    if (error && !isMissingTable(error)) console.error(error)
+    setSpecialDays((data as SpecialDay[]) ?? [])
+  }, [from, to])
+
+  useEffect(() => {
+    void reload()
+    const onFocus = () => void reload()
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [reload])
+
+  return { specialDays, reload }
 }
 
 /** Everyone in the planner: accounts and the employee list together. */

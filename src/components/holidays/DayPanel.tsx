@@ -1,6 +1,14 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { Avatar } from '../ui'
-import { partLabel, publicHolidayName, rangeLabel, weekdayOf, type Absence, type Person } from '../../lib/holidays'
+import {
+  partLabel,
+  publicHolidayName,
+  rangeLabel,
+  weekdayOf,
+  type Absence,
+  type Person,
+  type SpecialDay,
+} from '../../lib/holidays'
 import { nameOf } from './MonthGrid'
 import { WORK_TYPE_SHORT } from '../WorkTypeChoice'
 
@@ -31,6 +39,8 @@ interface DayPanelProps {
   day: string
   today: string
   list: Absence[]
+  /** Special days on this day (festival, ski trip…). */
+  specials: SpecialDay[]
   week: { email: string; days: number }[]
   mine: Absence[]
   myNote: string | null
@@ -77,6 +87,7 @@ export default function DayPanel({
   day,
   today,
   list,
+  specials,
   week,
   mine,
   myNote,
@@ -93,6 +104,18 @@ export default function DayPanel({
     <aside className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm md:max-[1439px]:grid md:max-[1439px]:grid-cols-3">
       <Section title={day === today ? 'Off today' : 'Off on'}>
         <p className="-mt-1 mb-3 text-[17px] font-bold tracking-tight">{longDay(day)}</p>
+        {specials.map((s) => (
+          <div key={s.id} className="special-day mb-3 rounded-lg px-3 py-2">
+            <p className="special-text text-sm font-semibold">{s.name}</p>
+            {(s.start_date !== s.end_date || s.note) && (
+              <p className="mt-0.5 text-xs text-muted">
+                {s.start_date !== s.end_date && rangeLabel(s.start_date, s.end_date)}
+                {s.start_date !== s.end_date && s.note && ' · '}
+                {s.note}
+              </p>
+            )}
+          </div>
+        ))}
         {holiday ? (
           <p className="text-sm text-muted">{holiday}. A public holiday, so the office is closed.</p>
         ) : weekend ? (
