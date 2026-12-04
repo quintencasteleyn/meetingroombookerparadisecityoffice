@@ -38,7 +38,7 @@
 - Renamed Sodeco → Sodiwe everywhere people see it.
 - Received: Paradise City's employer number in Sodiwe is **29717** (Sodiwe confirmed on 18 November that this is the value for the `Employer` header; it's in `SODIWE_EMPLOYER`). Touquet Music Beach is not in Sodiwe (its colleagues choose the French and Austrian team or freelancers and other).
 - Received: Sodiwe's list of employees (8 people at PARADISE CITY BV) with names and worker numbers. It's kept out of this repository because it's personal data; it goes into Admin → Holidays. It has no email addresses, so Claude suggested firstname@paradisecity.be for each, to be checked before pasting.
-- Supabase: all database updates run, up to `20261117000000_three_groups.sql` (17 November); all functions deployed.
+- Supabase: all database updates run, up to `20261117000000_three_groups.sql` (17 November). The functions deploy had been stuck since 17 November (a new confirmation question in the Supabase CLI); fixed on 4 December, which deployed the 17 November and 4 December function changes.
 - Connection tests 17–24 November on `link2prisma.sodeco.info` (the address in the manual): the certificate was accepted, but every request got "404.01 The given Employer is not found". On 25 November Sodiwe gave its own address, `docs.sodiwe.be`; the sync uses it now.
 - The connection test now shows step by step where a connection gets stuck (name lookup, port, secure handshake) and from which IP address it came.
 - 25 November: from GitHub, port 443 of `docs.sodiwe.be` gives no answer at all (a firewall). 2 December: from your computer, the browser gets Sodiwe's "403 Forbidden" page, so your connection gets through (the 403 is only because a browser doesn't present the certificate).
@@ -100,5 +100,6 @@ Done earlier: the employee list is pasted, the daily sync runs from your compute
 | #20 | Bigger calendar, a count on every day, names on hover, click a day to add days off (Sodiwe reminder for full-time employees) |
 | #21 | Status: the Microsoft 365 email setup is next |
 | #22 | Special days (festival, ski trip…) added by admins, in the calendar and the weekly email |
+| #23 | Functions deploy fixed: since 17 November the Supabase CLI asked for a confirmation the GitHub run couldn't give, so nothing was deployed (the three-groups change to `admin-users` included) |
 
 Setup details for every step are in the [README](../README.md).
