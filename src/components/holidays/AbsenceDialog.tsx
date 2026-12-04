@@ -13,9 +13,22 @@ interface AbsenceDialogProps {
   me: { email: string; full_name: string }
   /** Admins can add days off for these people (everyone except full-time employees). */
   people: Person[] | null
+  /**
+   * Set while an admin views the app as a colleague: the days off go here
+   * instead of the database. Returns why they can't be added, or null.
+   */
+  onPractice?: (absence: Absence) => string | null
 }
 
-export default function AbsenceDialog({ onClose, onSaved, existing, defaultDate, me, people }: AbsenceDialogProps) {
+export default function AbsenceDialog({
+  onClose,
+  onSaved,
+  existing,
+  defaultDate,
+  me,
+  people,
+  onPractice,
+}: AbsenceDialogProps) {
   const toast = useToast()
   const [person, setPerson] = useState(
     existing?.person_email ??
@@ -42,6 +55,19 @@ export default function AbsenceDialog({ onClose, onSaved, existing, defaultDate,
     if (workingDays === 0) return setError('These are only weekend days or public holidays, so there is nothing to take off.')
 
     const row = { start_date: from, end_date: to, day_part: singleDay ? part : 'full' }
+    if (onPractice) {
+      const problem = onPractice({
+        id: existing?.id ?? `practice-${Math.random().toString(36).slice(2)}`,
+        person_email: existing?.person_email ?? person,
+        status: 'approved',
+        source: 'manual',
+        ...row,
+      })
+      if (problem) return setError(problem)
+      toast('Practice only: these days off are not saved.')
+      onSaved(row)
+      return
+    }
     setSaving(true)
     const { error: err } = existing
       ? await supabase.from('absences').update(row).eq('id', existing.id)
@@ -72,6 +98,11 @@ export default function AbsenceDialog({ onClose, onSaved, existing, defaultDate,
       }
     >
       <form id="absence-form" onSubmit={submit} className="space-y-4">
+        {onPractice && (
+          <Alert tone="warning">
+            Practice: you're viewing the app as a colleague, so these days off stay on this page and are not saved.
+          </Alert>
+        )}
         <p className="text-sm text-muted">
           {forSomeoneElse ? 'Everyone' : 'Your colleagues'} will see {forSomeoneElse ? 'this name' : 'your name'} on
           these days. Weekends and public holidays don't count.
@@ -120,8 +151,13 @@ export default function AbsenceDialog({ onClose, onSaved, existing, defaultDate,
             )}
           </Field>
         </div>
+        {!singleDay && from && to >= from && (
+          <p className="text-xs text-muted">
+            Taking half a day? Pick the same first and last day, then choose the morning or the afternoon.
+          </p>
+        )}
         {singleDay && (
-          <Field label="Which part of the day">
+          <Field label="Which part of the day" hint="Choose the morning or the afternoon for half a day off.">
             {(id) => (
               <select id={id} className={inputClass} value={part} onChange={(e) => setPart(e.target.value as DayPart)}>
                 <option value="full">The whole day</option>

@@ -24,7 +24,7 @@ One place for the Paradise City office: **book the meeting rooms** and see **who
 - Public holidays in Belgium are marked. Days when a quarter of the team is off get an amber “n off” badge.
 - Click a day to see everyone who is off, who is off this week, and your own days off.
 - **Every Friday** everyone gets an email: who is off next week (“Full week” or the exact days), plus who has days off planned in the 4 weeks after.
-- Colleagues only see *that* someone is off, never why. Leave types, sick leave and balances stay in Sodiwe.
+- Colleagues only see *that* someone is off, never why. Only holidays come over from Sodiwe: sick leave never shows in the planner, and leave types and balances stay in Sodiwe.
 
 *Account*
 
@@ -42,6 +42,7 @@ One place for the Paradise City office: **book the meeting rooms** and see **who
 - Add, change or remove days off for freelancers and other, and for the French and Austrian team. Full-time employees' days off only come from Sodiwe.
 - Preview the weekly email, send themselves a test, send it right away, switch it off, or send it to a distribution list instead of to everyone.
 - See when Sodiwe last synced and whether it worked.
+- **View the app as a colleague** of each group (their name, top right → *View the app as a colleague in*), to see and try what that colleague sees. Days off they add or change in that view are only a practice: nothing is saved.
 
 | Holiday planner | Phone | Admin → Holidays |
 |---|---|---|
@@ -224,13 +225,33 @@ The days off of full-time employees come from Sodiwe's **Link2Prisma** API ([doc
 
    It installs Node.js if needed (Windows may ask for permission), downloads the sync into `%LOCALAPPDATA%\ParadiseCitySodiwe`, asks for the certificate and the key, **tests the connection**, shows what the sync would change, offers to sync right away, and creates the daily 11:00 task (*Paradise City Office - Sodiwe sync*).
 
+**What the window shows, and what to do** (each part starts with a blue `==` line):
+
+| The window shows | What to do |
+|---|---|
+| `== Node.js (it runs the sync)` | Nothing, if it says *Node.js … is installed*. Otherwise it asks *Install the LTS version of Node.js now?*: press **Enter**, and click **Yes** if Windows asks for permission. |
+| `== Downloading the sync`, then `=== Update ===` | **Wait.** The first time it installs what the sync needs, which takes one to three minutes and looks stuck. It ends with *The sync is up to date.* |
+| `== The Sodiwe certificate` | A window opens to choose the file; it may open **behind** PowerShell (look in the taskbar, or press Alt+Tab). Choose `PARADISECITY.pubpri.pfx`. The window then shows who the certificate is for and until when: put that date in your calendar. If no window opens, it asks for the path instead: in File Explorer, Shift + right-click the file → **Copy as path**, then right-click in PowerShell to paste, and press Enter. The next time you run the setup, it asks *Keep the certificate you chose last time?*: press Enter. |
+| `== The Supabase secret key` | In your browser: [supabase.com](https://supabase.com/dashboard) → your project → **Project Settings** (gear icon) → **API Keys** → copy a **secret key** (`sb_secret_…`; click the eye icon to reveal it), or under *Legacy API keys* the **service_role** key. Back in PowerShell, **right-click** to paste. Nothing appears on screen: the key stays hidden, that's normal. Press **Enter**. It should say *Supabase accepts the key.* If it says *publishable key* or *anon key*, you copied the wrong one. |
+| `== Saving the settings` | Nothing: it saves them, encrypted. |
+| `== Testing the connection to Sodiwe` | Wait. You see *OK* lines: where the connection comes from, Sodiwe's server is found, the port is open, the certificate is accepted. Then *Sodiwe queued the request…*: Sodiwe's queue takes a few minutes. It ends with *OK: employer 1: … Absence codes: …*. Send that line to Claude: it only holds counts and code numbers. A line starting with *FAILED* means it stopped there: send Claude everything from `== Testing` on. |
+| `== What the sync would change (nothing is written yet)` | Wait. It ends with *Dry run, nothing written. Would add or update … and remove …*. |
+| *Copy these days off into the holiday planner now? [Y/n]* | Only **y** once the holiday codes are set (see "Only holidays" below). Until then, type **n** and press Enter. |
+| `== The daily task` and *All set* | Done. Close the window. The task runs every day at 11:00. |
+
+If it stops with a red line *The setup stopped: …*, send that line to Claude and paste the setup line again after fixing it.
+
+**Check that it's there:** Start menu → *Task Scheduler* → **Task Scheduler Library** → *Paradise City Office - Sodiwe sync*, with *Next Run Time* tomorrow at 11:00. After a run, **Admin → Holidays → Sodiwe connection** shows the result.
+
+**Only holidays.** Sick leave and other absences stay out of the planner. Sodiwe sends every absence with a number code, so the sync only copies the codes listed in `HOLIDAY_CODES` at the top of `scripts/sodiwe-sync.mjs`. As long as that list is empty, the sync copies nothing and says *Nothing is copied yet*. The connection test and the preview show which codes Sodiwe uses (*Absence codes: 1 (40×), …*); ask Sodiwe or check in Prisma which ones are holidays, and Claude fills them in. The computer picks the change up at its next run.
+
 **Good to know:**
 
 - The certificate and the key are stored encrypted with Windows' own protection (DPAPI): only that Windows user on that computer can read them. Nothing secret goes to GitHub.
 - Every run first downloads the latest version of the sync from this repository's `main` branch, so fixes arrive by themselves. That also means whatever is merged into `main` runs on that computer: only merge changes you trust.
 - Each run shows in the planner under **Admin → Holidays → Sodiwe connection**. A log per day is kept in `%LOCALAPPDATA%\ParadiseCitySodiwe\logs` (60 days).
 - To sync right away: **Task Scheduler** → *Paradise City Office - Sodiwe sync* → right-click → **Run**. Or in PowerShell: `powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\ParadiseCitySodiwe\run-sodiwe-sync.ps1" -Mode Sync` (also `-Mode Test` or `-Mode Preview`, which writes nothing).
-- Settings such as the absence codes to leave out are in `%LOCALAPPDATA%\ParadiseCitySodiwe\settings.json` (`ExcludeCodes`, e.g. the sick-leave codes, separated by commas; `AbsenceCodes` to show **only** these codes).
+- Settings for this one computer are in `%LOCALAPPDATA%\ParadiseCitySodiwe\settings.json`. `AbsenceCodes` there overrides `HOLIDAY_CODES` (only these codes, separated by commas), and `ExcludeCodes` leaves codes out. Normally you leave both empty.
 - To change the certificate or the key, paste the setup line again. To remove everything: `powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\ParadiseCitySodiwe\run-sodiwe-sync.ps1" -Mode Uninstall`.
 - Sodiwe's certificate uses an older type of encryption, which Node only opens with `--openssl-legacy-provider`. The scripts add that switch; add it too when you run the sync yourself.
 
@@ -246,6 +267,7 @@ The days off of full-time employees come from Sodiwe's **Link2Prisma** API ([doc
 | *port 443 … doesn't answer* | A firewall at Sodiwe blocks the address the request comes from. GitHub's servers have no fixed address; ask Sodiwe which addresses they accept. |
 | *did not finish the request within 15 minutes* | Sodiwe's queue was slow. The next day's run tries again, or start it again by hand. |
 | *Nobody on the employee list has a Sodiwe number yet* | Paste the employee list in **Admin → Holidays** (step 10). |
+| *Nothing is copied yet: which of Sodiwe's absence codes are holidays isn't set* | On purpose, so sick leave never shows. Send Claude the codes the line lists, and which ones are holidays. |
 | The setup or the task can't run scripts (*execution policy*) | The computer's administrator blocks PowerShell scripts. Ask them to allow it for this task, or use another computer. |
 
 ---

@@ -26,7 +26,8 @@
 //   SODIWE_CERT_PASSWORD        secret (optional): the certificate's password, if it has one
 //   SODIWE_EMPLOYER             variable: employer number(s) in Prisma, comma-separated
 //   SODIWE_BASE_URL             variable (optional): defaults to Sodiwe's Link2Prisma address (docs.sodiwe.be)
-//   SODIWE_ABSENCE_CODES        variable (optional): only these absence codes count (comma-separated)
+//   SODIWE_ABSENCE_CODES        variable (optional): only these absence codes count (comma-separated);
+//                               when empty, HOLIDAY_CODES below
 //   SODIWE_EXCLUDE_CODES        variable (optional): these absence codes never count (e.g. sick leave)
 
 import { readFileSync } from 'node:fs'
@@ -42,6 +43,11 @@ const DAYS_AHEAD = 400
 // the manual, link2prisma.sodeco.info, accepts the certificate but doesn't
 // know Sodiwe's employers.
 const DEFAULT_BASE_URL = 'https://docs.sodiwe.be/link2prisma/link2prisma.svc'
+// The planner only shows holidays: sick leave and other absences stay out
+// (decided 4 December 2026). Sodiwe sends every absence with a number code, so
+// only the codes listed here are copied. Until it is filled in, the sync copies
+// nothing and the preview shows which codes Sodiwe uses.
+const HOLIDAY_CODES = []
 
 const args = process.argv.slice(2)
 const testOnly = args.includes('--test')
@@ -216,7 +222,8 @@ async function main() {
     const answers = file
       ? [{ employer: list(env.SODIWE_EMPLOYER)[0] ?? '', data: readSavedAnswer(file) }]
       : await fetchFromSodiwe(sodiweClient(), from)
-    const options = { include: list(env.SODIWE_ABSENCE_CODES), exclude: list(env.SODIWE_EXCLUDE_CODES) }
+    const include = list(env.SODIWE_ABSENCE_CODES).length ? list(env.SODIWE_ABSENCE_CODES) : HOLIDAY_CODES
+    const options = { include, exclude: list(env.SODIWE_EXCLUDE_CODES) }
     const unmatched = new Set()
     const matched = []
     const codes = new Map()
@@ -232,6 +239,15 @@ async function main() {
       }
     }
     console.log(`Absence codes found: ${codeSummary(codes)}`)
+    if (!include.length) {
+      const waiting =
+        `Nothing is copied yet: which of Sodiwe's absence codes are holidays isn't set, and sick leave must stay out of the planner. ` +
+        `Codes found: ${codeSummary(codes)}. Tell Claude which ones are holidays.`
+      if (!dryRun) throw new Error(waiting)
+      console.log(`Note: ${waiting}`)
+    } else {
+      console.log(`Only these absence codes are copied: ${include.join(', ')}.`)
+    }
 
     // 3. Turn them into planner rows (whole periods, inside the sync window).
     const rows = mergeDays(matched)

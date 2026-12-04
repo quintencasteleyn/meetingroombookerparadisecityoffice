@@ -72,14 +72,14 @@ export default function FaqPage() {
         <Question q="I'm a full-time employee. How do I book a holiday?">
           <p>
             Request it in Sodiwe, as you do today. Once it's approved, the holiday planner picks it up the next time it
-            copies from Sodiwe, every day around 11:00. You can't add or change these days in the planner yourself: they always
-            come from Sodiwe.
+            copies from Sodiwe, every day around 11:00. Half days too: they show with a ½. You can't add or change these days
+            in the planner yourself: they always come from Sodiwe.
           </p>
         </Question>
         <Question q="I'm a freelancer or in the French or Austrian team. How do I add my days off?">
           <p>
-            Open Holidays and click “Add days off”. Pick the first and last day, or a morning or afternoon for a half
-            day. Your colleagues see them straight away.
+            Open Holidays and click “Add days off”. Pick the first and last day. For half a day off, pick the same first
+            and last day and choose the morning or the afternoon. Your colleagues see them straight away.
           </p>
         </Question>
         <Question q="How do I change or remove days off I added?">
@@ -90,8 +90,8 @@ export default function FaqPage() {
         </Question>
         <Question q="Who can see my days off?">
           <p>
-            Everyone with an account sees your name on the days you're off. Nobody sees why: the type of leave, sick
-            leave and balances stay in Sodiwe.
+            Everyone with an account sees your name on the days you're off. Nobody sees why. Only holidays come over from
+            Sodiwe: sick leave never shows in the planner, and the type of leave and balances stay in Sodiwe.
           </p>
         </Question>
         <Question q="What is the weekly email?">
