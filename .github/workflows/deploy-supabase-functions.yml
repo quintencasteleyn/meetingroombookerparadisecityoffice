@@ -5,7 +5,7 @@ name: Deploy Supabase functions
 on:
   push:
     branches: [main]
-    paths: ['supabase/functions/**', 'supabase/config.toml']
+    paths: ['supabase/functions/**', 'supabase/config.toml', '.github/workflows/deploy-supabase-functions.yml']
   workflow_dispatch:
 
 jobs:
@@ -19,8 +19,9 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+      # --yes: newer Supabase CLIs ask to confirm a deploy, and a GitHub run can't answer.
       - name: Deploy functions
         run: |
           for fn in notify admin-users auth-email holiday-digest; do
-            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt
+            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt --yes
           done
