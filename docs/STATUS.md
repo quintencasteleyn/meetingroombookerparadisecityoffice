@@ -11,7 +11,7 @@
 | Three groups | ✅ Live (full-time employee, freelancers and other, French and Austrian team) |
 | FAQ | ✅ Live, including "How do I change my status? Ask one of the admins" |
 | Meeting rooms | ⏸️ Paused: hidden from the menu, Admin and the FAQ. Bookings are kept |
-| Weekly "who's off" email | ⏸️ Built and tested, but the Friday schedule is **off** until your GO |
+| Weekly "who's off" email | ⏸️ Built, but the Friday schedule is **off** until your GO, and sending from Microsoft 365 isn't set up in Supabase yet (`MAIL_FROM` and the other email settings are missing) |
 | Sodiwe connection | ✅ **Works from your computer** (4 December): certificate accepted, 64 days off for 7 employees read. Runs every day at 11:00 |
 | Admin "view as" | ✅ Admins can see and try the app as a colleague of each group; days off added that way are a practice, never saved |
 
@@ -44,9 +44,14 @@
 
 ## Waiting on you (in this order)
 
-1. **Admin → Holidays → Add or update employees:** paste the full-time employees (email, full name, Sodiwe worker number), if you haven't yet. Without it the sync has nobody to match. A wrong email is fixed automatically when that person picks their name at first sign-in. Do this before inviting colleagues: full-time employees pick their name from this list when they sign up.
-2. **Finish the setup on your computer** if it isn't done (README → step 11 has a screen-by-screen guide), and send Claude the end of the preview, especially any line about Sodiwe numbers *not on the employee list*.
-3. **Check the planner** after the first sync: do the full-time employees' days off look right?
+1. **Let the app send email from Microsoft 365** (README steps 4, 6 and 7). "Send me a test" in Admin → Holidays answered *Missing function secret MAIL_FROM* (4 December): the `holiday-digest` function is deployed, but its email settings aren't in Supabase yet. The same settings send the sign-up confirmation and password-reset emails, so do this **before inviting colleagues**:
+   - Microsoft 365: a shared mailbox to send from, an app registration with *Mail.Send* (application permission, admin consent) and a client secret (README step 4).
+   - Supabase → Edge Functions → Secrets: `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MAIL_FROM`, `APP_URL` (README step 6).
+   - Supabase → Authentication → Hooks → Send Email hook, plus `SEND_EMAIL_HOOK_SECRET` (README step 7).
+   - Then Admin → Holidays → **Send me a test**.
+2. **Send the team email.** A draft "Who's off? Our new holiday planner" is in the Drafts folder of quinten@paradisecity.be: add the recipients, and fill in the date of the first Friday email (or write "This starts soon") before sending.
+
+Done earlier: the employee list is pasted, the daily sync runs from your computer, and the planner shows the full-time employees' days off.
 
 ## Waiting on Sodiwe
 
