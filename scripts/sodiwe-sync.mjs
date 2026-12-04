@@ -43,11 +43,13 @@ const DAYS_AHEAD = 400
 // the manual, link2prisma.sodeco.info, accepts the certificate but doesn't
 // know Sodiwe's employers.
 const DEFAULT_BASE_URL = 'https://docs.sodiwe.be/link2prisma/link2prisma.svc'
-// The planner only shows holidays: sick leave and other absences stay out
-// (decided 4 December 2026). Sodiwe sends every absence with a number code, so
-// only the codes listed here are copied. Until it is filled in, the sync copies
-// nothing and the preview shows which codes Sodiwe uses.
-const HOLIDAY_CODES = []
+// Only the absence codes listed here are copied into the planner. Sodiwe sends
+// every absence with a number code; these are the ones Paradise City used when
+// the sync started (4 December 2026), all chosen to show. A code Sodiwe starts
+// using later stays out until it is added here, so new kinds of absence (like
+// sick leave) never appear by themselves. The test and the preview list the
+// codes Sodiwe uses. An empty list copies nothing.
+const HOLIDAY_CODES = ['100', '138', '200', '201', '800']
 
 const args = process.argv.slice(2)
 const testOnly = args.includes('--test')

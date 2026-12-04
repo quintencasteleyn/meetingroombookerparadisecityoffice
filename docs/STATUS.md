@@ -12,7 +12,7 @@
 | FAQ | ✅ Live, including "How do I change my status? Ask one of the admins" |
 | Meeting rooms | ⏸️ Paused: hidden from the menu, Admin and the FAQ. Bookings are kept |
 | Weekly "who's off" email | ⏸️ Built and tested, but the Friday schedule is **off** until your GO |
-| Sodiwe connection | 🟡 **Being set up on your computer** (4 December). Copies nothing until we know which absence codes are holidays: sick leave stays out |
+| Sodiwe connection | ✅ **Works from your computer** (4 December): certificate accepted, 64 days off for 7 employees read. Runs every day at 11:00 |
 | Admin "view as" | ✅ Admins can see and try the app as a colleague of each group; days off added that way are a practice, never saved |
 
 ## Done
@@ -27,7 +27,8 @@
 - **Daily sync on a Windows computer** (2 December): a one-line setup in PowerShell installs it, asks for the certificate and the Supabase key (stored encrypted for your Windows user only), tests the connection, previews, and creates a task that runs every day at 11:00 (or as soon as the computer is back on). Each run fetches the latest version of the sync from GitHub, so fixes arrive by themselves. The GitHub nightly schedule is switched off.
 - **View the app as a colleague** (4 December): admins pick a group under their name (top right). The menus, the planner and the "Add days off" form then work as for that colleague, with a banner on top. Days off added or changed in that view stay on the page and are never saved; the same checks as the database apply (overlaps, two years ahead). Admin is hidden while viewing; "Back to my admin view" returns.
 - Half days: freelancers and the French and Austrian team pick one day and "Morning only" or "Afternoon only" (the form now says so when a longer period is picked). Full-time employees' half days come from Sodiwe (up to 4.5 hours on a day) and show as ½.
-- **Only holidays from Sodiwe** (decided 4 December): sick leave is out of scope. The sync only copies the absence codes in `HOLIDAY_CODES` (`scripts/sodiwe-sync.mjs`); while that list is empty it copies nothing and says so in Admin → Holidays. The test and the preview list the codes Sodiwe uses.
+- **First connection from your computer** (4 December): the certificate was accepted and Sodiwe returned 64 days off for 7 employees, with absence codes 100, 138, 200, 201 and 800.
+- **Absence codes:** the sync only copies the codes in `HOLIDAY_CODES` (`scripts/sodiwe-sync.mjs`). You chose to include all five codes in use (4 December). A code Sodiwe starts using later stays out until it's added, so new kinds of absence (like sick leave) don't appear by themselves; the sync reports how many days it skipped because of their code.
 - "Test the connection only" option for the Sodiwe sync, which needs nothing but the certificate (and the employer number for the second half).
 - The sync handles the certificate's older encryption type, and works without a certificate password.
 - This repository is public, so the sync only ever prints **counts** in its logs: never names, email addresses, worker numbers or dates.
@@ -42,12 +43,11 @@
 ## Waiting on you (in this order)
 
 1. **Admin → Holidays → Add or update employees:** paste the full-time employees (email, full name, Sodiwe worker number), if you haven't yet. Without it the sync has nobody to match. A wrong email is fixed automatically when that person picks their name at first sign-in. Do this before inviting colleagues: full-time employees pick their name from this list when they sign up.
-2. **Finish the setup on your computer** (started 4 December; README → step 11 has a screen-by-screen guide). At *Copy these days off into the holiday planner now?* type **n** for now.
-3. **Send Claude the line with the absence codes** (*Absence codes: …* from the connection test or the preview), and which of those codes are holidays (Sodiwe or Prisma can tell). Claude then fills in `HOLIDAY_CODES`, and the next daily run copies the holidays.
+2. **Finish the setup on your computer** if it isn't done (README → step 11 has a screen-by-screen guide), and send Claude the end of the preview, especially any line about Sodiwe numbers *not on the employee list*.
+3. **Check the planner** after the first sync: do the full-time employees' days off look right?
 
 ## Waiting on Sodiwe
 
-- Possibly: which absence codes are holidays, if you can't see it in Prisma yourself.
 - Still open from your first email: are your employees' holidays registered in the absence calendar in Prisma? (Only those come through the API.) The first preview will show it in practice.
 
 ## Open questions for you
@@ -85,6 +85,7 @@
 | #14 | Status: still "Employer not found" after Sodiwe's fix; passed on to the software supplier |
 | #15 | Sodiwe's own address (docs.sodiwe.be); the connection test shows where a connection gets stuck |
 | #16 | Daily Sodiwe sync on a Windows computer at 11:00; GitHub's nightly schedule off |
-| #17 | Admins can view the app as a colleague of each group; only holiday codes come from Sodiwe (no sick leave); screen-by-screen setup guide |
+| #17 | Admins can view the app as a colleague of each group; the sync only copies listed absence codes; screen-by-screen setup guide; setup's Supabase key check fixed |
+| #18 | Absence codes 100, 138, 200, 201 and 800 are copied from Sodiwe |
 
 Setup details for every step are in the [README](../README.md).
