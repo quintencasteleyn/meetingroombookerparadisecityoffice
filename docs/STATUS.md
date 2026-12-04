@@ -45,13 +45,11 @@
 
 ## Waiting on you (in this order)
 
-1. **Let the app send email from Microsoft 365** (README steps 4, 6 and 7). "Send me a test" in Admin → Holidays answered *Missing function secret MAIL_FROM* (4 December): the `holiday-digest` function is deployed, but its email settings aren't in Supabase yet. The same settings send the sign-up confirmation and password-reset emails, so do this **before inviting colleagues**:
-   - Microsoft 365: an app registration with *Mail.Send* (application permission, admin consent) and a client secret (README step 4). No shared mailbox needed: the app sends from **quinten@paradisecity.be** (your choice, 4 December).
-   - Supabase → Edge Functions → Secrets: `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MAIL_FROM` = `quinten@paradisecity.be`, `APP_URL` (README step 6).
-   - Supabase → Authentication → Hooks → Send Email hook, plus `SEND_EMAIL_HOOK_SECRET` (README step 7).
-   - Then Admin → Holidays → **Send me a test**.
-2. **Run the special days database update** (1 minute): Supabase → SQL Editor → New query → paste [`20261204000000_special_days.sql`](../supabase/migrations/20261204000000_special_days.sql) → Run. Until then, **Admin → Holidays → Special days** shows this same reminder, and the calendar and weekly email simply have no special days.
-3. **Send the team email.** A draft "Who's off? Our new holiday planner" is in the Drafts folder of quinten@paradisecity.be: add the recipients, and fill in the date of the first Friday email (or write "This starts soon") before sending.
+**Follow [FINISH-SETUP.md](FINISH-SETUP.md)**: every remaining step, click by click, in one place.
+
+1. Let the app send email from quinten@paradisecity.be (Microsoft Entra, then Supabase), and test it. "Send me a test" answered *Missing function secret MAIL_FROM* on 4 December because this isn't done yet. The same setup sends the sign-up confirmation emails, so do it **before inviting colleagues**.
+2. Run the special days database update.
+3. Send the team email: the draft "Who's off? Our new holiday planner" is in the Drafts folder of quinten@paradisecity.be.
 
 Done earlier: the employee list is pasted, the daily sync runs from your computer, and the planner shows the full-time employees' days off.
 
