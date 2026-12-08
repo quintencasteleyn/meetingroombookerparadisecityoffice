@@ -1,6 +1,6 @@
 # Paradise City Office: status
 
-*Last updated: 4 December 2026*
+*Last updated: 8 December 2026*
 
 ## At a glance
 
@@ -28,6 +28,8 @@
 - **View the app as a colleague** (4 December): admins pick a group under their name (top right). The menus, the planner and the "Add days off" form then work as for that colleague, with a banner on top. Days off added or changed in that view stay on the page and are never saved; the same checks as the database apply (overlaps, two years ahead). Admin is hidden while viewing; "Back to my admin view" returns.
 - **Sodiwe sync status at the top of Admin** (4 December), on every tab: when it last ran, whether it worked, the next run at 11:00, and a warning when there was no sync for more than a day. **Details** opens Admin → Holidays.
 - **Bigger calendar, names on hover, click to add** (4 December): every day shows its count ("2 off"; amber when a quarter of the team and at least 3 people are off). Pointing at a day shows everyone's full name without clicking. Freelancers and the French and Austrian team click a day to add days off from that day, or to change their own. Full-time employees who click a day are reminded to request their holiday in Sodiwe ("Don't show this again" turns it off). The calendar is larger, and below 1440 px wide the "who is off" panel moves under it.
+- **@paradiesgartenfestival.at** can sign up (8 December), next to @paradisecity.be and @touquetmusicbeach.com. Needs the database update `20261208000000_paradies_garten_domain.sql`.
+- **2027 festivals as special days** (8 December): Jazz Middelheim 15–17 May, Paradise City France 11–13 June, Paradise City 2–4 July, Paradies Garten 16–18 July, Doel Festival 23–24 July, Touquet Music Beach 27–29 August. Database update `20261208000100_festivals_2027.sql`.
 - **Special days** (4 December): admins add company days or periods in **Admin → Holidays → Special days** (name, first and last day, optional note), like the festival or the group ski trip. Everyone sees them in orange in the calendar (also on weekends), in the hover card and the day panel, and in the weekly email for the weeks it covers. They don't change days off or the working-day counts. Needs the database update `20261204000000_special_days.sql`.
 - Half days: freelancers and the French and Austrian team pick one day and "Morning only" or "Afternoon only" (the form now says so when a longer period is picked). Full-time employees' half days come from Sodiwe (up to 4.5 hours on a day) and show as ½.
 - **First connection from your computer** (4 December): the certificate was accepted and Sodiwe returned 64 days off for 7 employees, with absence codes 100, 138, 200, 201 and 800.
@@ -43,28 +45,34 @@
 - The connection test now shows step by step where a connection gets stuck (name lookup, port, secure handshake) and from which IP address it came.
 - 25 November: from GitHub, port 443 of `docs.sodiwe.be` gives no answer at all (a firewall). 2 December: from your computer, the browser gets Sodiwe's "403 Forbidden" page, so your connection gets through (the 403 is only because a browser doesn't present the certificate).
 
-## Waiting on you (in this order)
+## Waiting on you
 
-**Follow [FINISH-SETUP.md](FINISH-SETUP.md)**: every remaining step, click by click, in one place.
+The click-by-click steps for 1–3 are in **[FINISH-SETUP.md](FINISH-SETUP.md)**.
 
-1. Let the app send email from quinten@paradisecity.be (Microsoft Entra, then Supabase), and test it. "Send me a test" answered *Missing function secret MAIL_FROM* on 4 December because this isn't done yet. The same setup sends the sign-up confirmation emails, so do it **before inviting colleagues**.
-2. Run the special days database update.
-3. Send the team email: the draft "Who's off? Our new holiday planner" is in the Drafts folder of quinten@paradisecity.be.
+**Before inviting colleagues, in this order:**
 
-Done earlier: the employee list is pasted, the daily sync runs from your computer, and the planner shows the full-time employees' days off.
+1. **Email from quinten@paradisecity.be** (FINISH-SETUP parts 1–5): Microsoft Entra, Supabase, two tests. Until this is done, "Send me a test" answers *Missing function secret MAIL_FROM*, and colleagues most likely won't get their sign-up confirmation email.
+2. **Three database updates** (part 6): special days, @paradiesgartenfestival.at, the 2027 festivals.
+3. **Send the team email** (part 7). The draft "PCG - Holiday planner & overview" is in the Drafts folder of quinten@paradisecity.be. Add @paradiesgartenfestival.at to its list of addresses. Point 4 says the first Friday email goes out "this Friday", which only happens after item 4.
+
+**When you want:**
+
+4. **The Friday email, your go:** confirm the recipients (by default everyone with an account plus the employee list, in BCC) and the time (Friday afternoon). Claude then switches on the schedule, and you add the `CRON_SECRET` in Supabase and GitHub (README step 9). Needs item 1 first.
+5. **Replace the legacy Supabase keys** (security clean-up): new keys in Supabase, the website's key in GitHub, and the Sodiwe setup on your computer run again with the new secret key. Claude walks you through it.
+6. **Limit the Microsoft app to your mailbox** (Exchange Online PowerShell), after item 1. Claude walks you through it.
+7. **Names in capitals** (e.g. "TILLO L."): they come from the employee list. To change them, paste the list again with normal capitalisation in **Admin → Holidays → Add or update employees**.
+8. **Renewal reminder** in your calendar for the Microsoft client secret, about 23 months after you create it (part 1, step 9).
+
+**Later, ideas:**
+
+- French office: the API link with their social secretariat, mentioned in your team email. When you have their documentation, a sync like Sodiwe's can be built.
+- *PG GF Event: Uberkikz & fumi* (22 May 2027) wasn't added with the festivals. Add it in **Admin → Holidays → Special days** if you want it in the calendar.
+- Meeting rooms are paused; switch them back on whenever you want.
+- The repository is public. That's fine for the code (no secrets in it, logs only show counts). Make it private only if you prefer; GitHub Pages on a private repository needs a paid GitHub plan.
 
 ## Waiting on Sodiwe
 
-- Still open from your first email: are your employees' holidays registered in the absence calendar in Prisma? (Only those come through the API.) The first preview will show it in practice.
-
-## Open questions for you
-
-1. **Weekly email, for the GO:**
-   - Sender address: ✅ quinten@paradisecity.be (4 December).
-   - Recipients: everyone in BCC, or a group address?
-   - Day and time: Friday afternoon about next week?
-   - Then add `CRON_SECRET` in Supabase and GitHub (README step 9).
-2. **Repository visibility:** the code is public. That's fine for the code (no secrets are in it, and the logs only show counts). Make it private only if you prefer; GitHub Pages on a private repository needs a paid GitHub plan.
+Nothing. (Whether the holidays are in Prisma's absence calendar was answered in practice: the sync reads them.)
 
 ## Good to know
 
@@ -99,5 +107,8 @@ Done earlier: the employee list is pasted, the daily sync runs from your compute
 | #21 | Status: the Microsoft 365 email setup is next |
 | #22 | Special days (festival, ski trip…) added by admins, in the calendar and the weekly email |
 | #23 | Functions deploy fixed: since 17 November the Supabase CLI asked for a confirmation the GitHub run couldn't give, so nothing was deployed (the three-groups change to `admin-users` included) |
+| #24 | The app sends email from quinten@paradisecity.be |
+| #25 | One step-by-step guide for what's left: docs/FINISH-SETUP.md |
+| #26 | @paradiesgartenfestival.at can sign up; the 2027 festivals as special days |
 
 Setup details for every step are in the [README](../README.md).

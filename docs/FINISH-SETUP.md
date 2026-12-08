@@ -13,7 +13,7 @@
 | [3. Test: the weekly email](#3-test-the-weekly-email) | the planner | 1 min |
 | [4. Send account emails through Microsoft 365](#4-send-account-emails-through-microsoft-365) | Supabase | 5 min |
 | [5. Test: the password email](#5-test-the-password-email) | the planner | 2 min |
-| [6. Special days: one database update](#6-special-days-one-database-update) | Supabase | 1 min |
+| [6. Database updates: three files](#6-database-updates-three-files) | Supabase | 3 min |
 | [7. Send the team email](#7-send-the-team-email) | Outlook | 5 min |
 
 Something goes wrong? See [If something goes wrong](#if-something-goes-wrong) at the bottom.
@@ -103,20 +103,32 @@ Right now, Supabase's own mailer sends the account confirmation and password res
 
 You don't have to change your password: just ignore the email.
 
-## 6. Special days: one database update
+## 6. Database updates: three files
 
-This adds the table for special days (the festival, the ski trip…).
+1. **Special days**: the table for the festival, the ski trip…
+2. **@paradiesgartenfestival.at**: colleagues with that address can create an account too.
+3. **The 2027 festivals**: Jazz Middelheim (15–17 May), Paradise City France (11–13 June), Paradise City (2–4 July), Paradies Garten (16–18 July), Doel Festival (23–24 July) and Touquet Music Beach (27–29 August), as special days.
 
-1. Open [`supabase/migrations/20261204000000_special_days.sql`](../supabase/migrations/20261204000000_special_days.sql) on GitHub and click the **Copy raw file** button (the copy icon at the top right of the file).
+Do this for each file, **in this order**:
+
+| # | File |
+|---|---|
+| 1 | [`20261204000000_special_days.sql`](../supabase/migrations/20261204000000_special_days.sql) |
+| 2 | [`20261208000000_paradies_garten_domain.sql`](../supabase/migrations/20261208000000_paradies_garten_domain.sql) |
+| 3 | [`20261208000100_festivals_2027.sql`](../supabase/migrations/20261208000100_festivals_2027.sql) |
+
+1. Open the file on GitHub and click the **Copy raw file** button (the copy icon at the top right of the file).
 2. In Supabase, left menu → **SQL Editor** → **New query** → paste → **Run**.
    You should see *Success. No rows returned*.
-3. In the planner: **Admin** → **Holidays** → **Special days** → **Add a special day**.
+
+Running a file twice does no harm. Afterwards, the festivals show in orange in the calendar, and you can change them in **Admin** → **Holidays** → **Special days**.
 
 ## 7. Send the team email
 
-1. In Outlook, open **Drafts** → *"Who's off? Our new holiday planner"*.
-2. Point 4 ends with *"The first one goes out on Friday [date]."* The Friday email isn't switched on yet, so change that sentence to *"This starts soon."* Or give Claude the go first, together with the start date, and put the date in.
-3. Put the team in **Bcc**, so replies come only to you, and send.
+1. In Outlook, open **Drafts** → *"PCG - Holiday planner & overview"*.
+2. In point 1, change the addresses to *"(@paradisecity.be, @touquetmusicbeach.com or @paradiesgartenfestival.at)"*.
+3. Point 4 says *"The first one goes out on this Friday"*. The Friday email is still switched off. Before you send, either give Claude the go (see *Later, when you want*), or change the sentence to *"This starts soon."*
+4. Put the team in **Bcc**, so replies come only to you, and send.
 
 **Done.** Delete A–D from Notepad.
 
@@ -124,7 +136,7 @@ This adds the table for special days (the festival, the ski trip…).
 
 ## Later, when you want
 
-- **The Friday email:** tell Claude the go. Claude switches on the schedule (Friday afternoon) and helps you set the `CRON_SECRET`.
+- **The Friday email:** tell Claude the go. It needs parts 1–3 done first. Claude then switches on the schedule (Friday afternoon: 15:00 in summer, 14:00 in winter) and helps you set the `CRON_SECRET`: one password in Supabase and in GitHub.
 - **Limit the app to your mailbox:** Microsoft's *Mail.Send* application permission lets the app send as *any* mailbox in Paradise City. The client secret only lives in Supabase, but limiting the app to quinten@paradisecity.be is safer. It's done in Exchange Online PowerShell; ask Claude for the steps.
 
 ## If something goes wrong
