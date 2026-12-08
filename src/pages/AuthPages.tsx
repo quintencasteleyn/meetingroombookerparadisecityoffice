@@ -11,8 +11,11 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { supabase } from '../lib/supabase'
 
-export const ALLOWED_DOMAINS = ['paradisecity.be', 'touquetmusicbeach.com']
-export const ALLOWED_DOMAINS_TEXT = ALLOWED_DOMAINS.map((d) => `@${d}`).join(' or ')
+// Also in the database (handle_new_user), which is what really refuses other addresses.
+export const ALLOWED_DOMAINS = ['paradisecity.be', 'touquetmusicbeach.com', 'paradiesgartenfestival.at']
+const AT_DOMAINS = ALLOWED_DOMAINS.map((d) => `@${d}`)
+/** '@a, @b or @c' */
+export const ALLOWED_DOMAINS_TEXT = `${AT_DOMAINS.slice(0, -1).join(', ')} or ${AT_DOMAINS[AT_DOMAINS.length - 1]}`
 const MIN_PASSWORD = 8
 
 function isAllowedEmail(email: string): boolean {

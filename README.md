@@ -30,7 +30,7 @@ One place for the Paradise City office: **book the meeting rooms** and see **who
 
 *Account*
 
-- Create an account with their **@paradisecity.be** or **@touquetmusicbeach.com** address (with email confirmation), and choose their **group**: full-time employee, freelancers and other, or French and Austrian team. Full-time employees then confirm who they are by picking their name from the employee list (“Are you one of the following persons?”) the first time they sign in. Colleagues who already had an account are asked once, the first time they sign in.
+- Create an account with their **@paradisecity.be**, **@touquetmusicbeach.com** or **@paradiesgartenfestival.at** address (with email confirmation), and choose their **group**: full-time employee, freelancers and other, or French and Austrian team. Full-time employees then confirm who they are by picking their name from the employee list (“Are you one of the following persons?”) the first time they sign in. Colleagues who already had an account are asked once, the first time they sign in.
 - Reset a forgotten password by email.
 - Pick their own **colours** for the background and buttons. The choice is saved on their account and only affects them.
 - Find answers in the **FAQ**, including “How do I change my status? Ask one of the admins”, with the admins' email addresses.
@@ -63,7 +63,7 @@ One place for the Paradise City office: **book the meeting rooms** and see **who
 
 If the room booker is already live, you only need these steps. Each one is explained in full further down.
 
-1. **Database:** run [`20261016000000_holiday_planner.sql`](supabase/migrations/20261016000000_holiday_planner.sql), [`20261026000000_days_off_freelancers_only.sql`](supabase/migrations/20261026000000_days_off_freelancers_only.sql) and [`20261117000000_three_groups.sql`](supabase/migrations/20261117000000_three_groups.sql) and [`20261204000000_special_days.sql`](supabase/migrations/20261204000000_special_days.sql) from `supabase/migrations/`, in that order, in the Supabase SQL Editor ([step 2](#2-create-the-database)). Running one of these a second time is harmless.
+1. **Database:** run [`20261016000000_holiday_planner.sql`](supabase/migrations/20261016000000_holiday_planner.sql), [`20261026000000_days_off_freelancers_only.sql`](supabase/migrations/20261026000000_days_off_freelancers_only.sql) and [`20261117000000_three_groups.sql`](supabase/migrations/20261117000000_three_groups.sql) and [`20261204000000_special_days.sql`](supabase/migrations/20261204000000_special_days.sql), [`20261208000000_paradies_garten_domain.sql`](supabase/migrations/20261208000000_paradies_garten_domain.sql) and [`20261208000100_festivals_2027.sql`](supabase/migrations/20261208000100_festivals_2027.sql) from `supabase/migrations/`, in that order, in the Supabase SQL Editor ([step 2](#2-create-the-database)). Running one of these a second time is harmless.
 2. **Code:** merge this branch into `main`. GitHub then publishes the new website and deploys the new `holiday-digest` function by itself. Check that both **Deploy website** and **Deploy Supabase functions** turn green in the **Actions** tab. If the functions one didn't run, start it with **Run workflow** ([step 5](#5-deploy-the-email-and-admin-functions)).
 3. **Weekly email:** create the `CRON_SECRET` and add it to both Supabase and GitHub ([step 9](#9-the-weekly-holiday-email)).
 4. **Employee list:** paste the full-time employees into **Admin → Holidays** ([step 10](#10-fill-in-the-employee-list)).
@@ -101,6 +101,8 @@ Then run the other files in `supabase/migrations/` the same way, **in date order
 | `20261026000000_days_off_freelancers_only.sql` | days off are only added by hand for people who aren't full-time employees; full-time employees' come from Sodiwe only |
 | `20261117000000_three_groups.sql` | three groups (full-time employee, freelancers and other, French and Austrian team); full-time employees pick their name from the employee list |
 | `20261204000000_special_days.sql` | special days that admins add (festival, ski trip…), shown in the calendar and the weekly email |
+| `20261208000000_paradies_garten_domain.sql` | `@paradiesgartenfestival.at` addresses can sign up too |
+| `20261208000100_festivals_2027.sql` | the 2027 festival dates as special days (Paradise City's own data; skip it for another company) |
 
 > Tip: to check what's already been run, open **Table Editor**. If you see the tables `staff`, `absences` and `app_settings`, the holiday planner file has been run.
 
@@ -257,7 +259,7 @@ If it stops with a red line *The setup stopped: …*, send that line to Claude a
 
 | Rule | Value |
 |---|---|
-| Who can sign up | Only `@paradisecity.be` and `@touquetmusicbeach.com` addresses |
+| Who can sign up | Only `@paradisecity.be`, `@touquetmusicbeach.com` and `@paradiesgartenfestival.at` addresses |
 | Group | Chosen at sign-up (or first sign-in); after that only an admin changes it. On the employee list = full-time employee |
 | Opening hours | 07:00–20:00, Monday to Friday (Brussels time) |
 | Booking length | 15 minutes up to the full day, in 15-minute steps |
