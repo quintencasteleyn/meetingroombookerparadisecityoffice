@@ -4,6 +4,15 @@
 
 The app sends its emails from the shared mailbox **team-updates@paradisecity.be**, shown as **Paradise City Team**: account confirmations, password resets and the weekly email. Consultrix created it on 15 December. The app may send **only** from that mailbox: Consultrix locks it in Exchange (part 2), so nothing is allowed for the whole company.
 
+## Already done for you (21 December)
+
+- **Sender and address are built in.** The app sends from team-updates@paradisecity.be and links to the planner by itself, so `MAIL_FROM` and `APP_URL` no longer have to be entered in Supabase. You only enter the three Microsoft values (part 3).
+- **Reply to Consultrix: ready in your Outlook Drafts.** It's in the ticket thread *"RE: PCG - Claude x mail outlook connectie - T20261125.0038 - Update"*, addressed to support@consultrix.be. It isn't sent: you fill in two IDs first (part 2).
+- **The Friday email is scheduled** for every Friday at 14:00 (15:00 in summer), starting **Friday 8 January 2027**. It still sends **nothing** until you add the `CRON_SECRET` (part 9): that's your go. Christmas Day and New Year's Day are skipped either way.
+- **The team email draft is left as it is.** Its screenshots would be lost if it were edited from here, so the two small text changes are yours (part 8).
+
+What's left can only be done with your own access: Microsoft Entra, the Supabase dashboard, the GitHub and Supabase secrets, and sending emails.
+
 **You need:** about 30 minutes, access to Microsoft Entra to register an app, access to the Supabase project, and Consultrix for part 2.
 
 **Tip:** open Notepad next to your browser. You'll copy five values, **A** to **E**:
@@ -15,13 +24,14 @@ Delete them from Notepad when you're done.
 | Part | Who | Where | Time |
 |---|---|---|---|
 | [1. Register the app](#1-register-the-app) | you | Microsoft Entra | 5 min |
-| [2. Lock the app to team-updates@](#2-lock-the-app-to-team-updates) | Consultrix | Exchange Online | 10 min, then up to 2 hours |
-| [3. Give Supabase the email settings](#3-give-supabase-the-email-settings) | you | Supabase | 5 min |
+| [2. Send the reply to Consultrix](#2-send-the-reply-to-consultrix) | you, then Consultrix | Outlook, Exchange Online | 2 min, then up to 2 hours |
+| [3. Give Supabase the Microsoft values](#3-give-supabase-the-microsoft-values) | you | Supabase | 3 min |
 | [4. Test: the weekly email](#4-test-the-weekly-email) | you | the planner | 1 min |
 | [5. Send account emails through Microsoft 365](#5-send-account-emails-through-microsoft-365) | you | Supabase | 5 min |
 | [6. Test: the password email](#6-test-the-password-email) | you | the planner | 2 min |
 | [7. Database updates: three files](#7-database-updates-three-files) | you | Supabase | 3 min |
 | [8. Send the team email](#8-send-the-team-email) | you | Outlook | 5 min |
+| [9. Switch on the Friday email](#9-switch-on-the-friday-email) | you | Supabase, GitHub | 5 min |
 
 Something goes wrong? See [If something goes wrong](#if-something-goes-wrong) at the bottom.
 
@@ -57,56 +67,38 @@ Microsoft needs to know the app before it may send email. In this part you add *
 9. Put a reminder in your calendar about 23 months from now: *"Renew the Paradise City Office client secret"*.
    When the secret expires, the app stops sending email. To renew, repeat steps 6–7 and put the new value in `MS_CLIENT_SECRET` (part 3).
 
-## 2. Lock the app to team-updates@
+## 2. Send the reply to Consultrix
 
 Consultrix gives the app permission to send **only** as team-updates@paradisecity.be. This uses Exchange's *RBAC for Applications*. Nothing is granted in Entra, so the app can't send as anyone else.
 
-Reply on the Consultrix ticket (**T20261125.0038**) with the text below. Fill in **A** and **E** first, in the text and in the commands:
+The reply is ready in your Outlook:
 
-> Dag Yannick,
->
-> Bedankt voor het aanmaken van de mailbox!
->
-> De wekelijkse mail wordt opgesteld door onze interne planner-app, die ook de bevestigingsmails bij het aanmelden verstuurt. Die app moet dus zelf kunnen mailen, maar enkel vanaf team-updates@paradisecity.be.
->
-> Daarom de vraag om de app via Exchange "RBAC for Applications" Mail.Send te geven op enkel deze ene mailbox. In Entra wordt geen toestemming voor de hele tenant gevraagd: de app-registratie heeft geen API-permissies.
->
-> - App-registratie: Paradise City Office
-> - Application (client) ID: [A]
-> - Object ID (Enterprise application): [E]
->
-> Commando's (Exchange Online PowerShell) staan hieronder. Zo kan de app alleen als team-updates@ mailen, niet als andere gebruikers.
->
-> Met vriendelijke groeten,
-> Quinten
-
-```powershell
-Connect-ExchangeOnline
-New-ServicePrincipal -AppId [A] -ObjectId [E] -DisplayName "Paradise City Office"
-New-ManagementScope -Name "Paradise City Office - team-updates" -RecipientRestrictionFilter "PrimarySmtpAddress -eq 'team-updates@paradisecity.be'"
-New-ManagementRoleAssignment -App [A] -Role "Application Mail.Send" -CustomResourceScope "Paradise City Office - team-updates"
-Test-ServicePrincipalAuthorization -Identity [A] -Resource team-updates@paradisecity.be
-```
+1. In Outlook, open **Drafts** → *"RE: PCG - Claude x mail outlook connectie - T20261125.0038 - Update"*.
+2. Fill in the two IDs. They're in the list and in the commands:
+   - Replace every **[A INVULLEN]** with **A** (4 times).
+   - Replace every **[E INVULLEN]** with **E** (2 times).
+   - Tip: in Outlook on your computer, **Ctrl+H** replaces them all at once.
+3. Check that no *[… INVULLEN]* is left, and send.
 
 Never send **C** (the secret).
 
 After Consultrix confirms, Microsoft can take **up to 2 hours** to apply it. You can already do part 3 in the meantime.
 
-## 3. Give Supabase the email settings
+## 3. Give Supabase the Microsoft values
 
 1. Go to **https://supabase.com/dashboard** and open the Paradise City project (`fsuvlliepsukjrfgyqdu`).
 2. In the left menu, click **Edge Functions** → **Secrets**.
-3. Add these five. Type the names exactly as written. If a name is already there, give it the new value.
+3. Add these three. Type the names exactly as written. If a name is already there, give it the new value.
 
    | Name | Value |
    |---|---|
    | `MS_TENANT_ID` | **B** |
    | `MS_CLIENT_ID` | **A** |
    | `MS_CLIENT_SECRET` | **C** |
-   | `MAIL_FROM` | `team-updates@paradisecity.be` |
-   | `APP_URL` | `https://quintencasteleyn.github.io/meetingroombookerparadisecityoffice/` |
 
-4. Click **Save**. They work straight away; nothing needs to be redeployed.
+4. Do `MAIL_FROM` or `APP_URL` already appear in the list, from an earlier try? Delete them (**…** → **Delete**). The app now uses team-updates@paradisecity.be and the planner's address by itself.
+   A leftover `MAIL_FROM` with quinten@paradisecity.be would fail, because the app may only send as team-updates@.
+5. Click **Save**. They work straight away; nothing needs to be redeployed.
 
 ## 4. Test: the weekly email
 
@@ -115,7 +107,7 @@ After Consultrix confirms, Microsoft can take **up to 2 hours** to apply it. You
 1. Open the planner: https://quintencasteleyn.github.io/meetingroombookerparadisecityoffice/ → **Admin** → **Holidays** → *Weekly email* → **Send me a test**.
 2. The app says *Test email sent to quinten@paradisecity.be*. Within a minute, an email *"[Test] Who's off next week · …"* from **Paradise City Team** arrives in your inbox.
 
-Only that test email is sent. The automatic Friday email stays switched off until you give the go.
+Only that test email is sent.
 
 Got *Sending email failed (403)*? Microsoft hasn't applied part 2 yet. Wait an hour and try again. Other errors: see [If something goes wrong](#if-something-goes-wrong).
 
@@ -123,7 +115,7 @@ Got *Sending email failed (403)*? Microsoft hasn't applied part 2 yet. Wait an h
 
 Right now, Supabase's own mailer sends the account confirmation and password reset emails. It only delivers a few emails an hour, and only to a few addresses, so colleagues would most likely never get their confirmation link. This part makes those emails go through team-updates@ too. **Do it only after part 4 worked.**
 
-1. In Supabase, left menu → **Authentication** → **URL Configuration**. Check and save:
+1. In Supabase, left menu → **Authentication** → **URL Configuration**. Check and save (you set these in October, so they're probably right already):
    - **Site URL:** `https://quintencasteleyn.github.io/meetingroombookerparadisecityoffice/`
    - **Redirect URLs:** the list contains `https://quintencasteleyn.github.io/meetingroombookerparadisecityoffice/**` (with the two stars). Click **Add URL** if it's missing.
 2. **Authentication** → **Sign In / Providers** → **Email**. Check and save:
@@ -174,33 +166,59 @@ Running a file twice does no harm. Afterwards, the festivals show in orange in t
 
 ## 8. Send the team email
 
+**Do this after part 6 worked**, so colleagues get their confirmation email when they sign up.
+
 1. In Outlook, open **Drafts** → *"PCG - Holiday planner & overview"*.
-2. In point 1, change the addresses to *"(@paradisecity.be, @touquetmusicbeach.com or @paradiesgartenfestival.at)"*.
-3. Point 4 says *"The first one goes out on this Friday"*. Change it to *"The first one goes out on Friday 8 January."*
-   The next two Fridays are Christmas Day and New Year's Day, and the Friday email is still switched off until your go (see below).
+2. In point 1, change *"(@paradisecity.be or @touquetmusicbeach.com)"* to *"(@paradisecity.be, @touquetmusicbeach.com or @paradiesgartenfestival.at)"*.
+3. At the end of point 4, change *"The first one goes out on this Friday"* to *"The first one goes out on Friday 8 January."*
 4. Put the team in **Bcc**, so replies come only to you, and send.
 
-**Done.** Delete A–E from Notepad.
+## 9. Switch on the Friday email
+
+The schedule is ready (every Friday at 14:00, 15:00 in summer, first on **Friday 8 January 2027**). This part is your go: until both secrets below exist, nothing is sent.
+
+1. **Check who gets it:** planner → **Admin** → **Holidays** → *Weekly email*.
+   - By default it goes to everyone: all accounts plus everyone on the employee list, in BCC. You can switch to a list of addresses instead.
+   - **Preview** shows the email and how many people would get it.
+   - *Send the weekly email automatically* must be ticked (it is by default).
+2. **Make a password** for the `CRON_SECRET`, letters and digits only. For example, in PowerShell on your computer:
+
+   ```powershell
+   [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
+   ```
+
+   This gives 64 random letters and digits. Copy them. You don't need to remember them.
+3. **Supabase** → **Edge Functions** → **Secrets**: add `CRON_SECRET` = that password → **Save**.
+4. **GitHub** → this repository → **Settings** → **Secrets and variables** → **Actions** → tab **Secrets** → **New repository secret**: `CRON_SECRET` = the **same** password → **Add secret**.
+
+That's it. Each Friday, GitHub → **Actions** → *Weekly holiday email* shows the run. On 25 December and 1 January it says *starts on Friday 2027-01-08, skipping*.
+
+Don't click **Run workflow** there: that sends the email to everyone right away.
+
+**Done.** Delete A–E and the password from Notepad.
 
 ---
 
-## Later, when you want
+## Later
 
-- **The Friday email:** tell Claude the go, best from Friday 8 January. It needs parts 1–4 done first. Claude then switches on the schedule (Friday afternoon: 15:00 in summer, 14:00 in winter) and helps you set the `CRON_SECRET`: one password in Supabase and in GitHub.
-  The weekly email goes to team-updates@ itself, with everyone in BCC. You have *Full Access* to that mailbox, so you'll find it in Outlook under **Paradise City Team**, together with any replies.
 - **Renew the client secret** about 23 months after part 1 (your calendar reminder).
+- **Stop the Friday email** at any time: untick *Send the weekly email automatically* in **Admin** → **Holidays**.
+- **Replies and bounces** of the weekly email arrive in team-updates@. You have *Full Access*, so you'll find it in Outlook under **Paradise City Team**.
 
 ## If something goes wrong
 
-The error shows in the planner after **Send me a test**. For account emails, look in Supabase → **Edge Functions** → `auth-email` → **Logs**.
+The error shows in the planner after **Send me a test**. For account emails, look in Supabase → **Edge Functions** → `auth-email` → **Logs**. For the Friday email, look in GitHub → **Actions** → *Weekly holiday email*.
 
 | What you see | What it means and what to do |
 |---|---|
 | *Missing function secret* followed by a name | That secret isn't in Supabase → **Edge Functions** → **Secrets**, or its name has a typo (part 3). |
 | *Microsoft login failed (400)* or *(401)* | **A**, **B** or **C** is wrong. Most often, the *Secret ID* was copied instead of the *Value*. Make a new client secret (part 1, steps 6–7) and update `MS_CLIENT_SECRET`. |
-| *Sending email failed (403)* | The app isn't allowed to send as team-updates@ yet. Did Consultrix confirm part 2? Then wait up to 2 hours after their confirmation. Still failing after that? Ask Consultrix to run the last command of part 2 (`Test-ServicePrincipalAuthorization`) and send you the result. |
-| *Sending email failed (404)* | `MAIL_FROM` isn't an existing mailbox. It must be exactly `team-updates@paradisecity.be`. |
+| *Sending email failed (403)* | The app isn't allowed to send as team-updates@ yet. Did Consultrix confirm part 2? Then wait up to 2 hours after their confirmation. Is an old `MAIL_FROM` with another address still in Supabase? Delete it (part 3, step 4). Still failing? Ask Consultrix to run the last command of part 2 (`Test-ServicePrincipalAuthorization`) and send you the result. |
+| *Sending email failed (404)* | A leftover `MAIL_FROM` in Supabase points to a mailbox that doesn't exist. Delete it (part 3, step 4). |
 | No password email, and the `auth-email` logs say *Invalid hook signature* | `SEND_EMAIL_HOOK_SECRET` doesn't match the hook's secret. Copy it again from the hook (part 5, steps 3–4). |
 | No password email, and the `auth-email` logs are empty | The hook isn't switched on, or its URL has a typo (part 5, step 3). |
 | Sign-up says *Error sending confirmation email* | Same as the two rows above. To get sign-ups working right away while you look, switch the hook off. |
+| The Friday run in GitHub says *isn't switched on yet* | `CRON_SECRET` is missing in GitHub (part 9, step 4). |
+| The Friday run in GitHub says *Wrong CRON_SECRET* | The passwords in Supabase and GitHub differ. Paste the same one in both (part 9, steps 3–4). |
+| The Friday run says *switched off in Admin → Holidays* | Tick *Send the weekly email automatically* again (part 9, step 1). |
 | Something else | Send Claude the exact message. |

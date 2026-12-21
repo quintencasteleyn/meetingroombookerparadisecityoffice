@@ -11,7 +11,7 @@
 | Three groups | ✅ Live (full-time employee, freelancers and other, French and Austrian team) |
 | FAQ | ✅ Live, including "How do I change my status? Ask one of the admins" |
 | Meeting rooms | ⏸️ Paused: hidden from the menu, Admin and the FAQ. Bookings are kept |
-| Weekly "who's off" email | ⏸️ Built, but the Friday schedule is **off** until your GO, and sending from Microsoft 365 isn't set up yet. It will send from the shared mailbox team-updates@paradisecity.be (*Paradise City Team*) |
+| Weekly "who's off" email | ⏸️ Built and scheduled for Fridays from **8 January 2027**, but nothing is sent until you add the `CRON_SECRET` (your go) and sending from Microsoft 365 is set up. It sends from the shared mailbox team-updates@paradisecity.be (*Paradise City Team*) |
 | Sodiwe connection | ✅ **Works from your computer** (4 December): certificate accepted, 64 days off for 7 employees read. Runs every day at 11:00 |
 | Admin "view as" | ✅ Admins can see and try the app as a colleague of each group; days off added that way are a practice, never saved |
 
@@ -46,6 +46,7 @@
 - 25 November: from GitHub, port 443 of `docs.sodiwe.be` gives no answer at all (a firewall). 2 December: from your computer, the browser gets Sodiwe's "403 Forbidden" page, so your connection gets through (the 403 is only because a browser doesn't present the certificate).
 
 - **Shared mailbox team-updates@paradisecity.be** (15 December): Consultrix created it, shown as *Paradise City Team*, with Send As and Full Access for you. They didn't allow *Mail.Send* for the whole company, so the app will be locked to this one mailbox in Exchange (FINISH-SETUP part 2). The setup guide was rewritten for this on 21 December.
+- **Prepared on 21 December** (everything that didn't need your access): the app sends from team-updates@ and links to the planner by itself, so Supabase only needs the three Microsoft values; the Friday schedule is on from 8 January 2027 but waits for your `CRON_SECRET`; the reply to Consultrix is ready in your Outlook Drafts with two IDs to fill in. The team email draft was left as it is, because editing it from here would remove its screenshots.
 
 ## Waiting on you
 
@@ -53,13 +54,13 @@ The click-by-click steps for 1–3 are in **[FINISH-SETUP.md](FINISH-SETUP.md)**
 
 **Before inviting colleagues, in this order:**
 
-1. **Email from team-updates@paradisecity.be** (FINISH-SETUP parts 1–6): you register the app in Entra, Consultrix locks it to that mailbox, then the Supabase settings and two tests. Until this is done, "Send me a test" answers *Missing function secret MAIL_FROM*, and colleagues most likely won't get their sign-up confirmation email.
+1. **Email from team-updates@paradisecity.be** (FINISH-SETUP parts 1–6): you register the app in Entra, fill in two IDs in the reply to Consultrix that's ready in your Drafts and send it, then three values in Supabase and two tests. Until this is done, "Send me a test" answers *Missing function secret MAIL_FROM*, and colleagues most likely won't get their sign-up confirmation email.
 2. **Three database updates** (part 7), if not done yet: special days, @paradiesgartenfestival.at, the 2027 festivals.
-3. **Send the team email** (part 8). The draft "PCG - Holiday planner & overview" is in the Drafts folder of quinten@paradisecity.be. Add @paradiesgartenfestival.at to its list of addresses, and change "this Friday" to "Friday 8 January".
+3. **Send the team email** (part 8), after item 1. The draft "PCG - Holiday planner & overview" is in the Drafts folder of quinten@paradisecity.be. Add @paradiesgartenfestival.at to its list of addresses, and change "this Friday" to "Friday 8 January".
 
 **When you want:**
 
-4. **The Friday email, your go**, best from Friday 8 January (the next two Fridays are Christmas Day and New Year's Day): confirm the recipients (by default everyone with an account plus the employee list, in BCC) and the time (Friday afternoon). Claude then switches on the schedule, and you add the `CRON_SECRET` in Supabase and GitHub (README step 9). Needs item 1 first.
+4. **The Friday email, your go** (part 9): the schedule is ready for Fridays from 8 January 2027. Check the recipients in Admin → Holidays (by default everyone with an account plus the employee list, in BCC), then add the same `CRON_SECRET` in Supabase and GitHub. Needs item 1 first.
 5. **Replace the legacy Supabase keys** (security clean-up): new keys in Supabase, the website's key in GitHub, and the Sodiwe setup on your computer run again with the new secret key. Claude walks you through it.
 6. **Names in capitals** (e.g. "TILLO L."): they come from the employee list. To change them, paste the list again with normal capitalisation in **Admin → Holidays → Add or update employees**.
 7. **Renewal reminder** in your calendar for the Microsoft client secret, about 23 months after you create it (part 1, step 9).

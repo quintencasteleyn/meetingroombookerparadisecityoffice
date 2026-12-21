@@ -46,7 +46,10 @@ export async function getCaller(req: Request, admin: SupabaseClient): Promise<Ca
   return profile as CallerProfile
 }
 
-export function appUrl(fallback?: string): string {
-  const url = Deno.env.get('APP_URL') || fallback || ''
+/** The planner's address. Set APP_URL if it ever moves (e.g. to rooms.paradisecity.be). */
+const DEFAULT_APP_URL = 'https://quintencasteleyn.github.io/meetingroombookerparadisecityoffice/'
+
+export function appUrl(): string {
+  const url = Deno.env.get('APP_URL') || DEFAULT_APP_URL
   return url.endsWith('/') ? url : `${url}/`
 }

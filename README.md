@@ -126,7 +126,7 @@ Then run the other files in `supabase/migrations/` the same way, **in date order
 
 ### 4. Let the app send email from Microsoft 365
 
-The app sends all emails (account confirmation, password reset, guest invitations, admin notices, the weekly holiday email) from one mailbox through Microsoft Graph. Paradise City sends from the shared mailbox **team-updates@paradisecity.be** (*Paradise City Team*). The app may send only from that mailbox: the Microsoft 365 admin locks it with Exchange's *RBAC for Applications*, so no permission for the whole company is needed. Switching to another mailbox later means changing `MAIL_FROM` and asking the admin to move that lock.
+The app sends all emails (account confirmation, password reset, guest invitations, admin notices, the weekly holiday email) from one mailbox through Microsoft Graph. Paradise City sends from the shared mailbox **team-updates@paradisecity.be** (*Paradise City Team*). The app may send only from that mailbox: the Microsoft 365 admin locks it with Exchange's *RBAC for Applications*, so no permission for the whole company is needed. That mailbox is built in; to switch to another one later, set the function secret `MAIL_FROM` and ask the admin to move that lock.
 
 **Step by step: [docs/FINISH-SETUP.md](docs/FINISH-SETUP.md), parts 1–2.** That guide covers this step, the email settings of step 6, and step 7, click by click.
 
@@ -140,7 +140,8 @@ The app sends all emails (account confirmation, password reset, guest invitation
 
 Supabase → **Edge Functions → Secrets**:
 
-- `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MAIL_FROM` and `APP_URL`: see [docs/FINISH-SETUP.md](docs/FINISH-SETUP.md), part 3.
+- `MS_TENANT_ID`, `MS_CLIENT_ID` and `MS_CLIENT_SECRET`: see [docs/FINISH-SETUP.md](docs/FINISH-SETUP.md), part 3.
+- Optional: `MAIL_FROM` (default `team-updates@paradisecity.be`) and `APP_URL` (default the GitHub Pages address). Set them only to change those.
 - `CRON_SECRET`: see [step 9](#9-the-weekly-holiday-email).
 
 ### 7. Configure login and emails in Supabase
@@ -157,7 +158,7 @@ Site URL, redirect URLs, email confirmation and the **Send Email hook** that sen
 
 Every Friday afternoon (15:00 Brussels time in summer, 14:00 in winter, because GitHub runs on UTC) GitHub asks the `holiday-digest` function to send the email about next week. A shared password, the `CRON_SECRET`, makes sure nobody else can trigger it.
 
-> **The Friday schedule is switched off for now.** Until it's switched on, nothing goes out automatically, even with `CRON_SECRET` set. To switch it on, add the `schedule` lines described at the top of `.github/workflows/weekly-holiday-email.yml`.
+> **The Friday schedule is on, starting Friday 8 January 2027** (earlier Fridays are skipped, see `FIRST_FRIDAY` in `.github/workflows/weekly-holiday-email.yml`). Nothing is sent until `CRON_SECRET` is set in both GitHub and Supabase: adding it is the go. Click-by-click: [docs/FINISH-SETUP.md](docs/FINISH-SETUP.md), part 9.
 
 1. **Make up a long random password** (at least 32 characters, letters and digits only), for example with your password manager. This is the `CRON_SECRET`. You don't need to remember it.
 2. **Supabase** → **Edge Functions → Secrets** → **Add new secret**: name `CRON_SECRET`, value = that password → **Save**.
