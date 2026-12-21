@@ -7,6 +7,14 @@ import { friendlyError, supabase } from '../lib/supabase'
 import { DEFAULT_THEME, PRESETS, applyTheme, readableOn, resolveTheme, type ThemeSettings } from '../lib/theme'
 import { useAdmins } from '../lib/holidays'
 import { WORK_TYPE_LABEL } from '../components/WorkTypeChoice'
+import {
+  PLANNER_COLORS,
+  applyPlannerColors,
+  cachedPlannerColors,
+  cleanColors,
+  type PlannerColorKey,
+  type PlannerColors,
+} from '../lib/plannerColors'
 
 function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
@@ -19,7 +27,7 @@ function Card({ title, subtitle, children }: { title: string; subtitle?: string;
 }
 
 export default function SettingsPage() {
-  const { profile, saveTheme, refreshProfile } = useAuth()
+  const { profile, isAdmin, saveTheme, refreshProfile } = useAuth()
   const toast = useToast()
   const saved = profile?.theme ?? DEFAULT_THEME
   const [theme, setTheme] = useState<ThemeSettings>(saved)
@@ -148,6 +156,8 @@ export default function SettingsPage() {
         </div>
       </Card>
 
+      {isAdmin && <PlannerColorsCard />}
+
       <Card title="Profile" subtitle="Your name is shown to your colleagues.">
         <form onSubmit={saveName} className="grid gap-4 sm:grid-cols-2">
           <Field label="Full name">
@@ -236,6 +246,146 @@ function WorkStatusCard() {
           </span>
         ))}
       </p>
+    </Card>
+  )
+}
+
+/** Admins only: the holiday planner's colours, the same for every colleague. */
+function PlannerColorsCard() {
+  const toast = useToast()
+  const [saved, setSaved] = useState<PlannerColors | null>(null)
+  const [colors, setColors] = useState<PlannerColors>({})
+  const [missing, setMissing] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const savedRef = useRef<PlannerColors>(cachedPlannerColors())
+
+  useEffect(() => {
+    supabase
+      .from('app_settings')
+      .select('planner_colors')
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (error) {
+          setMissing(true)
+          setSaved({})
+          return
+        }
+        const loaded = cleanColors((data as { planner_colors?: unknown } | null)?.planner_colors)
+        savedRef.current = loaded
+        setSaved(loaded)
+        setColors(loaded)
+      })
+    // Leaving the page without saving drops the preview.
+    return () => applyPlannerColors(savedRef.current, false)
+  }, [])
+
+  function preview(next: PlannerColors) {
+    setColors(next)
+    applyPlannerColors(next, false)
+  }
+
+  function setColor(key: PlannerColorKey, value: string | null) {
+    const next = { ...colors }
+    if (value) next[key] = value
+    else delete next[key]
+    preview(next)
+  }
+
+  async function save() {
+    setSaving(true)
+    const { error } = await supabase.from('app_settings').update({ planner_colors: colors }).eq('id', true)
+    setSaving(false)
+    if (error) return toast(friendlyError(error), 'error')
+    savedRef.current = colors
+    setSaved(colors)
+    applyPlannerColors(colors)
+    toast('Planner colours saved. Every colleague sees them now.')
+  }
+
+  const dirty = saved !== null && JSON.stringify(colors) !== JSON.stringify(saved)
+  const followTheme = !colors.employee
+
+  return (
+    <Card
+      title="Holiday planner colours"
+      subtitle="Admins only. These colours are the same for every colleague, and open pages change straight away when you save."
+    >
+      {missing ? (
+        <Alert tone="warning">
+          One database update first: run <span className="font-mono text-[13px]">20261221000100_planner_colours.sql</span> in
+          Supabase.
+        </Alert>
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {PLANNER_COLORS.map(({ key, label, hint, standard }) => (
+              <div key={key}>
+                {key === 'employee' && followTheme ? (
+                  <Field label={label} hint={hint}>
+                    {() => (
+                      <Button variant="secondary" onClick={() => setColor('employee', standard)}>
+                        Pick one colour for everyone
+                      </Button>
+                    )}
+                  </Field>
+                ) : (
+                  <ColorField label={label} value={colors[key] ?? standard} onChange={(v) => setColor(key, v)} />
+                )}
+                <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">
+                  {key !== 'employee' && <span>{hint}</span>}
+                  {key === 'employee' && !followTheme && (
+                    <button type="button" className="font-medium text-primary hover:underline" onClick={() => setColor('employee', null)}>
+                      Follow each colleague's own button colour
+                    </button>
+                  )}
+                  {key !== 'employee' && colors[key] && (
+                    <button type="button" className="font-medium text-primary hover:underline" onClick={() => setColor(key, null)}>
+                      Standard colour
+                    </button>
+                  )}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-5 rounded-xl border border-line p-3">
+            <p className="mb-2 text-xs font-semibold text-muted">Preview</p>
+            <div className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium">
+              <span className="chip chip-employee rounded px-1.5 py-0.5">Full-time</span>
+              <span className="chip chip-employee chip-me rounded px-1.5 py-0.5">You, full-time</span>
+              <span className="chip chip-freelancer rounded px-1.5 py-0.5">Freelancer</span>
+              <span className="chip chip-freelancer chip-me rounded px-1.5 py-0.5">You, freelancer</span>
+              <span className="chip chip-team rounded px-1.5 py-0.5">French/Austrian</span>
+              <span className="chip chip-team chip-me rounded px-1.5 py-0.5">You, French/Austrian</span>
+              <span className="chip chip-recurring rounded px-1.5 py-0.5">Recurring</span>
+              <span className="chip chip-recurring chip-me rounded px-1.5 py-0.5">You, recurring</span>
+              <span className="special-day special-text rounded px-1.5 py-0.5 font-semibold">Festival</span>
+              <span className="holiday-day holiday-text rounded px-1.5 py-0.5 font-semibold">Christmas Day</span>
+              <span className="busy-badge rounded px-1.5 py-0.5 text-[11px] font-bold">4 off</span>
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Button variant="primary" onClick={save} loading={saving} disabled={!dirty}>
+              Save for everyone
+            </Button>
+            {dirty && saved && (
+              <Button variant="ghost" onClick={() => preview(saved)}>
+                Undo changes
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              icon={<RotateCcw className="size-4" />}
+              onClick={() => preview({})}
+              className="ml-auto"
+              disabled={Object.keys(colors).length === 0}
+            >
+              Standard colours
+            </Button>
+          </div>
+        </>
+      )}
     </Card>
   )
 }

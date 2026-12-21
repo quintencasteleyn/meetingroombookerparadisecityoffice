@@ -359,14 +359,14 @@ export default function HolidaysPage() {
           <span className="chip chip-employee chip-me rounded px-1.5 py-px font-medium">You</span> solid = your days
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="chip chip-recurring rounded px-1.5 py-px font-medium">Grey</span> recurring day off, every week
+          <span className="chip chip-recurring rounded px-1.5 py-px font-medium">Every week</span> recurring day off
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-3 rounded-sm border border-rose-500/60 bg-rose-500/10" /> public holiday
+          <span className="holiday-swatch size-3 rounded-sm" /> public holiday
         </span>
         {specialDays.length > 0 && (
           <span className="inline-flex items-center gap-1.5">
-            <span className="special-day size-3 rounded-sm border border-orange-500/60" /> special day
+            <span className="special-swatch size-3 rounded-sm" /> special day
           </span>
         )}
       </div>

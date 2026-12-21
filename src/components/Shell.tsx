@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { usePlannerColorsSync } from '../lib/plannerColors'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { CalendarDays, Check, ChevronDown, CircleQuestionMark, Eye, LogOut, Palette, ShieldCheck, TreePalm } from 'lucide-react'
 import Logo from './Logo'
@@ -13,6 +14,8 @@ const GROUPS: WorkType[] = ['freelancer', 'france_austria', 'employee']
 
 export default function Shell() {
   const { profile, isAdmin, signOut, viewAs, setViewAs, canViewAs } = useAuth()
+  // The planner colours admins choose: the same for everyone, updated live.
+  usePlannerColorsSync()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const menu = useRef<HTMLDivElement>(null)

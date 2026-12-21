@@ -186,7 +186,7 @@ function MonthGrid({ month, byDay, specialsByDay, personOf, me, today, selected,
         aria-label={`${day}: ${label}`}
         aria-pressed={day === selected}
         className={`relative flex min-h-[100px] min-w-0 flex-col items-stretch gap-[3px] border-b border-r border-line-soft px-[3px] py-1 text-left transition hover:bg-surface-2 @lg:min-h-[132px] @lg:p-1.5 ${
-          holiday ? 'bg-rose-500/8' : specials.length ? 'special-day' : weekend ? 'bg-surface-2/70' : 'bg-surface'
+          holiday ? 'holiday-day' : specials.length ? 'special-day' : weekend ? 'bg-surface-2/70' : 'bg-surface'
         } ${day === selected ? 'z-[1] shadow-[inset_0_0_0_2px_var(--primary)]' : ''} [&:nth-child(7n)]:border-r-0`}
       >
         <span
@@ -199,13 +199,13 @@ function MonthGrid({ month, byDay, specialsByDay, personOf, me, today, selected,
         {people > 0 && (
           <span
             className={`absolute right-1 top-1.5 rounded px-1 text-[10px] font-bold @lg:right-1.5 @lg:text-[11px] ${
-              people >= busyFrom ? 'bg-amber-500/15 text-amber-600' : 'bg-surface-2 text-muted'
+              people >= busyFrom ? 'busy-badge' : 'bg-surface-2 text-muted'
             }`}
           >
             {people} off
           </span>
         )}
-        {holiday && <span className="text-[10px] font-semibold leading-tight text-rose-600 @lg:text-[11px]">{holiday}</span>}
+        {holiday && <span className="holiday-text text-[10px] font-semibold leading-tight @lg:text-[11px]">{holiday}</span>}
         {specials.map((s) => (
           <span key={s.id} className="special-text line-clamp-2 break-words text-[10px] font-semibold leading-tight @lg:text-[11px]">
             {s.name}
