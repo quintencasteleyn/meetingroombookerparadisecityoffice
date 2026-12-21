@@ -1,5 +1,6 @@
-// Personal colour themes. Each colleague picks their own; it's saved on
-// their profile and never affects anybody else.
+// Colour themes: the background and button colour. Admins choose them for
+// everyone in Settings (stored with the planner colours, see
+// src/lib/plannerColors.ts); the presets are the starting points.
 
 export interface ThemeSettings {
   preset: string

@@ -109,7 +109,7 @@ You don't have to change your password: just ignore the email.
 2. **@paradiesgartenfestival.at**: colleagues with that address can create an account too.
 3. **The 2027 festivals**: Jazz Middelheim (15–17 May), Paradise City France (11–13 June), Paradise City (2–4 July), Paradies Garten (16–18 July), Doel Festival (23–24 July) and Touquet Music Beach (27–29 August), as special days.
 4. **Recurring days off**: a day off every week, e.g. for someone who works 4 days out of 5 (grey in the calendar).
-5. **Planner colours**: admins choose the planner's colours for everyone in Settings.
+5. **Colours**: admins choose the app's colours (background, buttons, holiday planner) for everyone in Settings.
 
 Do this for each file, **in this order**:
 
@@ -125,7 +125,7 @@ Do this for each file, **in this order**:
 2. In Supabase, left menu → **SQL Editor** → **New query** → paste → **Run**.
    You should see *Success. No rows returned*.
 
-Running a file twice does no harm. Afterwards, the festivals show in orange in the calendar, and you can change them in **Admin** → **Holidays** → **Special days**. The **Recurring day off** button appears at the top of the holiday planner, and admins get **Holiday planner colours** in Settings.
+Running a file twice does no harm. Afterwards, the festivals show in orange in the calendar, and you can change them in **Admin** → **Holidays** → **Special days**. The **Recurring day off** button appears at the top of the holiday planner, and admins choose everyone's colours in **Settings → Colours**.
 
 ## 7. Send the team email
 

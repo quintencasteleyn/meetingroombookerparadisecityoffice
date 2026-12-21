@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import type { Profile, WorkType } from '../lib/types'
-import { applyTheme, cachedTheme, type ThemeSettings } from '../lib/theme'
+import { applyTheme, cachedTheme } from '../lib/theme'
 
 interface AuthState {
   session: Session | null
@@ -23,7 +23,6 @@ interface AuthState {
   /** True for admins, also while they view the app as someone else. */
   canViewAs: boolean
   refreshProfile: () => Promise<void>
-  saveTheme: (theme: ThemeSettings) => Promise<void>
   signOut: () => Promise<void>
 }
 
@@ -76,24 +75,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     setProfile(loaded)
-    if (loaded) applyTheme(loaded.theme)
     setLoadedFor(userId)
   }, [userId])
 
   useEffect(() => {
     void loadProfile()
   }, [loadProfile])
-
-  const saveTheme = useCallback(
-    async (theme: ThemeSettings) => {
-      if (!userId) return
-      const { error } = await supabase.from('profiles').update({ theme }).eq('id', userId)
-      if (error) throw error
-      applyTheme(theme)
-      setProfile((p) => (p ? { ...p, theme } : p))
-    },
-    [userId],
-  )
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut()
@@ -121,10 +108,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setViewAs,
       canViewAs,
       refreshProfile: loadProfile,
-      saveTheme,
       signOut,
     }),
-    [session, shown, sessionLoaded, userId, loadedFor, notice, viewAs, setViewAs, canViewAs, loadProfile, saveTheme, signOut],
+    [session, shown, sessionLoaded, userId, loadedFor, notice, viewAs, setViewAs, canViewAs, loadProfile, signOut],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

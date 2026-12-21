@@ -1,22 +1,29 @@
-// Holiday planner colours: the same for everyone. Admins choose them in
-// Settings; they're stored in app_settings.planner_colors and applied as
-// CSS variables (see the chip classes in src/index.css). Open pages pick
-// up a change straight away.
+// The app's colours, the same for everyone: the background and buttons,
+// and the holiday planner's colours. Admins choose them in Settings;
+// they're stored in app_settings.planner_colors and applied as CSS
+// variables (src/lib/theme.ts and the chip classes in src/index.css).
+// Open pages pick up a change straight away.
 
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
-import { readableOn } from './theme'
+import { applyTheme, PRESETS, readableOn } from './theme'
 
-export type PlannerColorKey = 'employee' | 'freelancer' | 'team' | 'recurring' | 'special' | 'holiday' | 'busy'
+export type PlannerColorKey = 'background' | 'primary' | 'employee' | 'freelancer' | 'team' | 'recurring' | 'special' | 'holiday' | 'busy'
 
 /** Colour name → '#rrggbb'. A missing name uses the standard colour. */
 export type PlannerColors = Partial<Record<PlannerColorKey, string>>
+
+/** The app's background and button colour (the standard is the "Paradise blue" theme). */
+export const APP_COLORS: { key: PlannerColorKey; label: string; standard: string }[] = [
+  { key: 'background', label: 'Background colour', standard: PRESETS[0].background },
+  { key: 'primary', label: 'Button colour', standard: PRESETS[0].primary },
+]
 
 export const PLANNER_COLORS: { key: PlannerColorKey; label: string; hint: string; standard: string }[] = [
   {
     key: 'employee',
     label: 'Full-time employees',
-    hint: 'Standard: each colleague sees their own button colour.',
+    hint: 'Standard: the same as the button colour.',
     standard: '#2563eb',
   },
   { key: 'freelancer', label: 'Freelancers and other', hint: 'Their days off in the calendar.', standard: '#0d9488' },
@@ -34,7 +41,7 @@ const HEX = /^#[0-9a-f]{6}$/i
 export function cleanColors(value: unknown): PlannerColors {
   const out: PlannerColors = {}
   if (!value || typeof value !== 'object') return out
-  for (const { key } of PLANNER_COLORS) {
+  for (const { key } of [...APP_COLORS, ...PLANNER_COLORS]) {
     const v = (value as Record<string, unknown>)[key]
     if (typeof v === 'string' && HEX.test(v)) out[key] = v.toLowerCase()
   }
@@ -43,6 +50,8 @@ export function cleanColors(value: unknown): PlannerColors {
 
 /** Sets the CSS variables; a colour that isn't set falls back to the standard in index.css. */
 export function applyPlannerColors(colors: PlannerColors, remember = true): void {
+  // Background and buttons (also remembered for the login page).
+  applyTheme({ preset: PRESETS[0].id, background: colors.background, primary: colors.primary })
   const root = document.documentElement
   for (const { key } of PLANNER_COLORS) {
     const value = colors[key]

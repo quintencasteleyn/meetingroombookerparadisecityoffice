@@ -1,12 +1,14 @@
 -- =====================================================================
--- Paradise City Office — planner colours, the same for everyone
+-- Paradise City Office — colours, the same for everyone
 --
 -- Run this in Supabase → SQL Editor → "New query" → Run
 -- (after 20261221000000_recurring_days_off.sql). Running it a second time
 -- is harmless.
 --
--- Admins choose the colours of the holiday planner in Settings: each
--- group, recurring days off, special days, public holidays and busy days.
+-- Admins choose the app's colours in Settings: the background and the
+-- buttons, and in the holiday planner each group, recurring days off,
+-- special days, public holidays and busy days. (Colleagues no longer pick
+-- their own colours.)
 -- They're stored once, in app_settings, so every colleague sees the same
 -- colours, and open pages update straight away.
 -- =====================================================================
@@ -28,7 +30,7 @@ begin
     raise exception 'The planner colours are not valid.';
   end if;
   for v_key, v_value in select * from jsonb_each(new.planner_colors) loop
-    if v_key not in ('employee', 'freelancer', 'team', 'recurring', 'special', 'holiday', 'busy') then
+    if v_key not in ('background', 'primary', 'employee', 'freelancer', 'team', 'recurring', 'special', 'holiday', 'busy') then
       raise exception 'Unknown planner colour: %', v_key;
     end if;
     if jsonb_typeof(v_value) <> 'string' or (v_value #>> '{}') !~ '^#[0-9a-fA-F]{6}$' then

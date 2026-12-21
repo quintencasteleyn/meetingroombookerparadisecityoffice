@@ -4,10 +4,11 @@ import { Alert, Button, Field, inputClass } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { friendlyError, supabase } from '../lib/supabase'
-import { DEFAULT_THEME, PRESETS, applyTheme, readableOn, resolveTheme, type ThemeSettings } from '../lib/theme'
+import { PRESETS, readableOn } from '../lib/theme'
 import { useAdmins } from '../lib/holidays'
 import { WORK_TYPE_LABEL } from '../components/WorkTypeChoice'
 import {
+  APP_COLORS,
   PLANNER_COLORS,
   applyPlannerColors,
   cachedPlannerColors,
@@ -27,42 +28,14 @@ function Card({ title, subtitle, children }: { title: string; subtitle?: string;
 }
 
 export default function SettingsPage() {
-  const { profile, isAdmin, saveTheme, refreshProfile } = useAuth()
+  const { profile, isAdmin, refreshProfile } = useAuth()
   const toast = useToast()
-  const saved = profile?.theme ?? DEFAULT_THEME
-  const [theme, setTheme] = useState<ThemeSettings>(saved)
-  const [savingTheme, setSavingTheme] = useState(false)
   const [name, setName] = useState(profile?.full_name ?? '')
   const [savingName, setSavingName] = useState(false)
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [pwError, setPwError] = useState<string | null>(null)
   const [savingPw, setSavingPw] = useState(false)
-
-  const colors = resolveTheme(theme)
-  const savedRef = useRef(saved)
-  savedRef.current = saved
-
-  // Leaving the page without saving drops the preview.
-  useEffect(() => () => applyTheme(savedRef.current), [])
-  const dirty = JSON.stringify(theme) !== JSON.stringify(saved)
-
-  function preview(next: ThemeSettings) {
-    setTheme(next)
-    applyTheme(next)
-  }
-
-  async function storeTheme() {
-    setSavingTheme(true)
-    try {
-      await saveTheme(theme)
-      toast('Your colours are saved. Only you see them.')
-    } catch (err) {
-      toast(friendlyError(err), 'error')
-    } finally {
-      setSavingTheme(false)
-    }
-  }
 
   async function saveName(e: FormEvent) {
     e.preventDefault()
@@ -93,70 +66,13 @@ export default function SettingsPage() {
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:py-8">
       <h1 className="text-2xl font-semibold">Settings</h1>
 
-      <Card title="Colours" subtitle="Pick the look you like. This only changes the app for you, not for your colleagues.">
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          {PRESETS.map((p) => {
-            const selected = theme.preset === p.id && !theme.background && !theme.primary
-            return (
-              <button
-                key={p.id}
-                onClick={() => preview({ preset: p.id })}
-                className={`group relative overflow-hidden rounded-xl border text-left transition ${
-                  selected ? 'border-primary ring-2 ring-primary/30' : 'border-line hover:border-primary/50'
-                }`}
-              >
-                <div className="flex h-14 items-end gap-1.5 p-2.5" style={{ background: p.background }}>
-                  <span className="h-5 w-10 rounded-md" style={{ background: p.primary }} />
-                  <span className="h-3 w-6 rounded" style={{ background: p.primary, opacity: 0.35 }} />
-                </div>
-                <div className="flex items-center justify-between bg-surface px-2.5 py-1.5 text-[13px] font-medium">
-                  {p.name}
-                  {selected && <Check className="size-4 text-primary" />}
-                </div>
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <ColorField
-            label="Background colour"
-            value={colors.background}
-            onChange={(background) => preview({ ...theme, background })}
-          />
-          <ColorField
-            label="Button colour"
-            value={colors.primary}
-            onChange={(primary) => preview({ ...theme, primary })}
-          />
-        </div>
-
-        <div className="mt-5 flex items-center gap-3 rounded-xl border border-line p-3" style={{ background: colors.background }}>
-          <span
-            className="rounded-lg px-3 py-1.5 text-sm font-medium"
-            style={{ background: colors.primary, color: readableOn(colors.primary) }}
-          >
-            Button preview
-          </span>
-          <span className="text-sm text-fg">This is how the app looks for you.</span>
-        </div>
-
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Button variant="primary" onClick={storeTheme} loading={savingTheme} disabled={!dirty}>
-            Save colours
-          </Button>
-          {dirty && (
-            <Button variant="ghost" onClick={() => preview(saved)}>
-              Undo changes
-            </Button>
-          )}
-          <Button variant="ghost" icon={<RotateCcw className="size-4" />} onClick={() => preview(DEFAULT_THEME)} className="ml-auto">
-            Standard colours
-          </Button>
-        </div>
-      </Card>
-
-      {isAdmin && <PlannerColorsCard />}
+      {isAdmin ? (
+        <ColoursCard />
+      ) : (
+        <Card title="Colours">
+          <p className="text-sm text-muted">The admins choose the app's colours, the same for everyone.</p>
+        </Card>
+      )}
 
       <Card title="Profile" subtitle="Your name is shown to your colleagues.">
         <form onSubmit={saveName} className="grid gap-4 sm:grid-cols-2">
@@ -250,8 +166,8 @@ function WorkStatusCard() {
   )
 }
 
-/** Admins only: the holiday planner's colours, the same for every colleague. */
-function PlannerColorsCard() {
+/** Admins only: the app's colours (background, buttons, holiday planner), the same for every colleague. */
+function ColoursCard() {
   const toast = useToast()
   const [saved, setSaved] = useState<PlannerColors | null>(null)
   const [colors, setColors] = useState<PlannerColors>({})
@@ -299,15 +215,17 @@ function PlannerColorsCard() {
     savedRef.current = colors
     setSaved(colors)
     applyPlannerColors(colors)
-    toast('Planner colours saved. Every colleague sees them now.')
+    toast('Colours saved. Every colleague sees them now.')
   }
 
   const dirty = saved !== null && JSON.stringify(colors) !== JSON.stringify(saved)
   const followTheme = !colors.employee
+  const background = colors.background ?? APP_COLORS[0].standard
+  const primary = colors.primary ?? APP_COLORS[1].standard
 
   return (
     <Card
-      title="Holiday planner colours"
+      title="Colours"
       subtitle="Admins only. These colours are the same for every colleague, and open pages change straight away when you save."
     >
       {missing ? (
@@ -317,6 +235,54 @@ function PlannerColorsCard() {
         </Alert>
       ) : (
         <>
+          <h3 className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-muted">The app</h3>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {PRESETS.map((p) => {
+              const selected = background === p.background && primary === p.primary
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    const next = { ...colors }
+                    if (p.id === PRESETS[0].id) {
+                      delete next.background
+                      delete next.primary
+                    } else {
+                      next.background = p.background
+                      next.primary = p.primary
+                    }
+                    preview(next)
+                  }}
+                  className={`group relative overflow-hidden rounded-xl border text-left transition ${
+                    selected ? 'border-primary ring-2 ring-primary/30' : 'border-line hover:border-primary/50'
+                  }`}
+                >
+                  <div className="flex h-14 items-end gap-1.5 p-2.5" style={{ background: p.background }}>
+                    <span className="h-5 w-10 rounded-md" style={{ background: p.primary }} />
+                    <span className="h-3 w-6 rounded" style={{ background: p.primary, opacity: 0.35 }} />
+                  </div>
+                  <div className="flex items-center justify-between bg-surface px-2.5 py-1.5 text-[13px] font-medium">
+                    {p.name}
+                    {selected && <Check className="size-4 text-primary" />}
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {APP_COLORS.map(({ key, label, standard }) => (
+              <ColorField key={key} label={label} value={colors[key] ?? standard} onChange={(v) => setColor(key, v)} />
+            ))}
+          </div>
+          <div className="mt-4 flex items-center gap-3 rounded-xl border border-line p-3" style={{ background }}>
+            <span className="rounded-lg px-3 py-1.5 text-sm font-medium" style={{ background: primary, color: readableOn(primary) }}>
+              Button preview
+            </span>
+            <span className="text-sm text-fg">This is how the app looks for everyone.</span>
+          </div>
+
+          <h3 className="mb-2.5 mt-6 text-[11px] font-bold uppercase tracking-wider text-muted">Holiday planner</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             {PLANNER_COLORS.map(({ key, label, hint, standard }) => (
               <div key={key}>
@@ -335,7 +301,7 @@ function PlannerColorsCard() {
                   {key !== 'employee' && <span>{hint}</span>}
                   {key === 'employee' && !followTheme && (
                     <button type="button" className="font-medium text-primary hover:underline" onClick={() => setColor('employee', null)}>
-                      Follow each colleague's own button colour
+                      Same as the button colour
                     </button>
                   )}
                   {key !== 'employee' && colors[key] && (

@@ -32,7 +32,7 @@ One place for the Paradise City office: **book the meeting rooms** and see **who
 
 - Create an account with their **@paradisecity.be**, **@touquetmusicbeach.com** or **@paradiesgartenfestival.at** address (with email confirmation), and choose their **group**: full-time employee, freelancers and other, or French and Austrian team. Full-time employees then confirm who they are by picking their name from the employee list (“Are you one of the following persons?”) the first time they sign in. Colleagues who already had an account are asked once, the first time they sign in.
 - Reset a forgotten password by email.
-- Pick their own **colours** for the background and buttons. The choice is saved on their account and only affects them.
+- See the same **colours** as everyone: admins choose the background, the buttons and the holiday planner's colours in Settings, for the whole team.
 - Find answers in the **FAQ**, including “How do I change my status? Ask one of the admins”, with the admins' email addresses.
 
 **What admins (quinten@paradisecity.be and whoever they make admin) can do**
@@ -270,7 +270,7 @@ If it stops with a red line *The setup stopped: …*, send that line to Claude a
 | Changing bookings | Owners change or cancel their own; admins change, cancel or overrule all |
 | Days off | Freelancers and other, and the French and Austrian team, add and change their own, and admins can do it for them; full-time employees' days off only come from Sodiwe |
 | Weekly email | Friday afternoons (14:00–15:00), about next week plus the 4 weeks after; once per week. Schedule currently off |
-| Colours | Personal per account |
+| Colours | The same for everyone; admins choose them in **Settings → Colours** |
 
 ## Changing things later
 

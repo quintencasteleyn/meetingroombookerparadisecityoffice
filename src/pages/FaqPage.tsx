@@ -60,8 +60,14 @@ export default function FaqPage() {
             Full-time employees confirm who they are by picking their name from the list the first time they sign in.
           </p>
         </Question>
-        <Question q="How do I change my name, colours or password?">
+        <Question q="How do I change my name or password?">
           <p>Click your name at the top right and choose Settings & colours.</p>
+        </Question>
+        <Question q="Can I change the app's colours?">
+          <p>
+            The colours are the same for everyone, so the planner reads the same for the whole team. The admins choose them
+            in Settings. Ideas for other colours? Let one of the admins know.
+          </p>
         </Question>
         <Question q="I forgot my password.">
           <p>On the sign-in page, click “Forgot password?” and we'll email you a link to choose a new one.</p>
