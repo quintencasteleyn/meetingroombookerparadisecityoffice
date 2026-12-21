@@ -54,13 +54,16 @@ function base64Utf8(text: string): string {
   return btoa(binary)
 }
 
-/** The mailbox all emails are sent from, e.g. rooms@paradisecity.be. */
+/** Paradise City's shared mailbox ("Paradise City Team"). Set MAIL_FROM to send from another one. */
+const DEFAULT_FROM = 'team-updates@paradisecity.be'
+
+/** The mailbox all emails are sent from. */
 export function mailFrom(): string {
-  return env('MAIL_FROM')
+  return Deno.env.get('MAIL_FROM') || DEFAULT_FROM
 }
 
 export async function sendMail(mail: Mail): Promise<void> {
-  const from = env('MAIL_FROM')
+  const from = mailFrom()
   const token = await graphToken()
   const res = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(from)}/sendMail`, {
     method: 'POST',

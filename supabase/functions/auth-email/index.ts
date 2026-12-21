@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
   try {
     const { user, email_data } = data
     const type = email_data.email_action_type
-    const base = appUrl(email_data.site_url)
+    const base = appUrl()
     const name = user.user_metadata?.full_name?.split(' ')[0]
 
     if (type === 'reauthentication') {

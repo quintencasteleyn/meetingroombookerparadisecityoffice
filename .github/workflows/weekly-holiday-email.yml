@@ -1,17 +1,18 @@
 # Sends the weekly "who's off next week" email to the whole company.
-# "Run workflow" sends it right away (it is only sent once per week, so
-# running it twice is safe).
+#
+# Every Friday at 13:00 UTC: 14:00 Brussels time in winter, 15:00 in summer.
+# Three things keep it from going out before you're ready:
+#   * nothing is sent until the secret CRON_SECRET is set (here and in Supabase);
+#   * scheduled runs before Friday 8 January 2027 are skipped (FIRST_FRIDAY);
+#   * admins can switch it off in Admin → Holidays ("Send the weekly email automatically").
+# "Run workflow" sends it right away, whatever the date. Each week is sent only
+# once, so running it twice is safe.
 # Needs secret CRON_SECRET (also set in Supabase) and variable SUPABASE_URL.
-#
-# The Friday schedule is OFF until the company gets the go-ahead. To switch
-# it on, add this under "on:" (GitHub uses UTC: 13:00 UTC = 15:00 Brussels
-# time in summer, 14:00 in winter):
-#
-#   schedule:
-#     - cron: '0 13 * * 5'
 name: Weekly holiday email
 
 on:
+  schedule:
+    - cron: '0 13 * * 5'
   workflow_dispatch:
 
 jobs:
@@ -22,9 +23,18 @@ jobs:
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          EVENT_NAME: ${{ github.event_name }}
+          FIRST_FRIDAY: '2027-01-08'
         run: |
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            today=$(TZ=Europe/Brussels date +%F)
+            if [[ "$today" < "$FIRST_FRIDAY" ]]; then
+              echo "::notice::The weekly email starts on Friday $FIRST_FRIDAY. Skipping $today."
+              exit 0
+            fi
+          fi
           if [ -z "$CRON_SECRET" ]; then
-            echo "::notice::The weekly email isn't set up yet (secret CRON_SECRET is missing, see README step 9). Skipping."
+            echo "::notice::The weekly email isn't switched on yet (secret CRON_SECRET is missing, see docs/FINISH-SETUP.md part 9). Skipping."
             exit 0
           fi
           if [ -z "$SUPABASE_URL" ]; then
