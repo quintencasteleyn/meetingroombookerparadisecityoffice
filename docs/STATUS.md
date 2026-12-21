@@ -1,6 +1,6 @@
 # Paradise City Office: status
 
-*Last updated: 8 December 2026*
+*Last updated: 21 December 2026*
 
 ## At a glance
 
@@ -28,6 +28,7 @@
 - **View the app as a colleague** (4 December): admins pick a group under their name (top right). The menus, the planner and the "Add days off" form then work as for that colleague, with a banner on top. Days off added or changed in that view stay on the page and are never saved; the same checks as the database apply (overlaps, two years ahead). Admin is hidden while viewing; "Back to my admin view" returns.
 - **Sodiwe sync status at the top of Admin** (4 December), on every tab: when it last ran, whether it worked, the next run at 11:00, and a warning when there was no sync for more than a day. **Details** opens Admin → Holidays.
 - **Bigger calendar, names on hover, click to add** (4 December): every day shows its count ("2 off"; amber when a quarter of the team and at least 3 people are off). Pointing at a day shows everyone's full name without clicking. Freelancers and the French and Austrian team click a day to add days off from that day, or to change their own. Full-time employees who click a day are reminded to request their holiday in Sodiwe ("Don't show this again" turns it off). The calendar is larger, and below 1440 px wide the "who is off" panel moves under it.
+- **Recurring day off** (21 December): everyone, in every group (full-time employees too), can set a day off that comes back every week, for example when they work 4 days out of 5: the weekday, the whole day or only the morning or afternoon, and optionally from and until when. It shows in **grey** in the calendar (and in the legend), in the hover card and the day panel ("Every week" under "Your days off"). Admins can set it for anyone. Public holidays and planned days off take its place on those days. It counts in "n off" and "this week", but not in a month's "days off" total, and it isn't in the weekly email. Needs the database update `20261221000000_recurring_days_off.sql`.
 - **@paradiesgartenfestival.at** can sign up (8 December), next to @paradisecity.be and @touquetmusicbeach.com. Needs the database update `20261208000000_paradies_garten_domain.sql`.
 - **2027 festivals as special days** (8 December): Jazz Middelheim 15–17 May, Paradise City France 11–13 June, Paradise City 2–4 July, Paradies Garten 16–18 July, Doel Festival 23–24 July, Touquet Music Beach 27–29 August. Database update `20261208000100_festivals_2027.sql`.
 - **Special days** (4 December): admins add company days or periods in **Admin → Holidays → Special days** (name, first and last day, optional note), like the festival or the group ski trip. Everyone sees them in orange in the calendar (also on weekends), in the hover card and the day panel, and in the weekly email for the weeks it covers. They don't change days off or the working-day counts. Needs the database update `20261204000000_special_days.sql`.
@@ -52,7 +53,7 @@ The click-by-click steps for 1–3 are in **[FINISH-SETUP.md](FINISH-SETUP.md)**
 **Before inviting colleagues, in this order:**
 
 1. **Email from quinten@paradisecity.be** (FINISH-SETUP parts 1–5): Microsoft Entra, Supabase, two tests. Until this is done, "Send me a test" answers *Missing function secret MAIL_FROM*, and colleagues most likely won't get their sign-up confirmation email.
-2. **Three database updates** (part 6): special days, @paradiesgartenfestival.at, the 2027 festivals.
+2. **Four database updates** (part 6): special days, @paradiesgartenfestival.at, the 2027 festivals, and recurring days off (`20261221000000_recurring_days_off.sql`, run it last).
 3. **Send the team email** (part 7). The draft "PCG - Holiday planner & overview" is in the Drafts folder of quinten@paradisecity.be. Add @paradiesgartenfestival.at to its list of addresses. Point 4 says the first Friday email goes out "this Friday", which only happens after item 4.
 
 **When you want:**

@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase'
-import type { Absence, Person, SpecialDay } from '../../supabase/functions/_shared/holidays'
+import type { Absence, Person, RecurringDayOff, SpecialDay } from '../../supabase/functions/_shared/holidays'
 
 export * from '../../supabase/functions/_shared/holidays'
 
@@ -105,6 +105,48 @@ export function useSpecialDays(from: string, to: string) {
   }, [reload])
 
   return { specialDays, reload }
+}
+
+export const RECURRING_COLUMNS = 'id, person_email, weekday, day_part, starts_on, ends_on'
+
+/**
+ * Everyone's recurring days off (a small list), refreshed live. `missing` is true
+ * until the database update for recurring days off has been run.
+ */
+export function useRecurringDaysOff() {
+  const [rules, setRules] = useState<RecurringDayOff[]>([])
+  const [missing, setMissing] = useState(false)
+  const request = useRef(0)
+
+  const reload = useCallback(async () => {
+    const id = ++request.current
+    const { data, error } = await supabase.from('recurring_days_off').select(RECURRING_COLUMNS).order('weekday')
+    if (id !== request.current) return
+    if (error && !isMissingTable(error)) console.error(error)
+    setMissing(isMissingTable(error))
+    setRules((data as RecurringDayOff[]) ?? [])
+  }, [])
+
+  useEffect(() => {
+    void reload()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const channel = supabase
+      .channel(`recurring-${Math.random().toString(36).slice(2)}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'recurring_days_off' }, () => {
+        clearTimeout(timer)
+        timer = setTimeout(() => void reload(), 300)
+      })
+      .subscribe()
+    const onFocus = () => void reload()
+    window.addEventListener('focus', onFocus)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('focus', onFocus)
+      void supabase.removeChannel(channel)
+    }
+  }, [reload])
+
+  return { rules, missing, reload }
 }
 
 /** Everyone in the planner: accounts and the employee list together. */

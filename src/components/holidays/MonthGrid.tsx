@@ -34,6 +34,7 @@ interface MonthGridProps {
 }
 
 export function chipClass(absence: Absence, person: Person | undefined, me: string): string {
+  if (absence.source === 'recurring') return ['chip chip-recurring', absence.person_email === me ? 'chip-me' : ''].join(' ')
   const type = person?.work_type ?? (absence.source === 'sodeco' ? 'employee' : null)
   return [
     'chip',
@@ -109,7 +110,13 @@ function DayCard({
                 {nameOf(a.person_email, person)}
                 {a.person_email === me && <span className="font-normal text-muted"> (you)</span>}
               </span>
-              {a.day_part !== 'full' && <span className="shrink-0 text-xs text-muted">{partLabel(a.day_part)}</span>}
+              {(a.source === 'recurring' || a.day_part !== 'full') && (
+                <span className="shrink-0 text-xs text-muted">
+                  {a.source === 'recurring' ? 'every week' : ''}
+                  {a.source === 'recurring' && a.day_part !== 'full' ? ', ' : ''}
+                  {a.day_part !== 'full' ? partLabel(a.day_part) : ''}
+                </span>
+              )}
             </li>
           )
         })}
@@ -155,7 +162,8 @@ function MonthGrid({ month, byDay, specialsByDay, personOf, me, today, selected,
     const specials = specialsByDay.get(day) ?? []
     if (!weekend && !holiday) {
       workingDays++
-      daysOff += list.reduce((sum, a) => sum + (a.day_part === 'full' ? 1 : 0.5), 0)
+      // Planned days off only: recurring days off (grey) would fill this up every month.
+      daysOff += list.reduce((sum, a) => sum + (a.source === 'recurring' ? 0 : a.day_part === 'full' ? 1 : 0.5), 0)
     }
     const people = new Set(list.map((a) => a.person_email)).size
     const label = [

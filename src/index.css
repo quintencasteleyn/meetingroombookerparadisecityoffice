@@ -94,6 +94,16 @@ body {
   background: #7c3aed;
   color: #ffffff;
 }
+/* Recurring days off (e.g. every Wednesday for 4 days out of 5): grey, so
+   they stand apart from holidays. Three classes, so they win over the group colours. */
+.chip.chip-recurring {
+  background: color-mix(in srgb, var(--muted) 16%, var(--surface));
+  color: color-mix(in srgb, var(--muted) 80%, var(--fg));
+}
+.chip.chip-recurring.chip-me {
+  background: color-mix(in srgb, var(--muted) 75%, var(--fg));
+  color: var(--surface);
+}
 /* Special days (festival, ski trip…): orange, mixed with the theme like the chips. */
 .special-day {
   background: color-mix(in srgb, #f97316 10%, var(--surface));

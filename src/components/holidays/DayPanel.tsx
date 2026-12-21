@@ -1,12 +1,14 @@
-import { Pencil, Trash2 } from 'lucide-react'
+import { Pencil, Repeat, Trash2 } from 'lucide-react'
 import { Avatar } from '../ui'
 import {
   partLabel,
   publicHolidayName,
   rangeLabel,
+  recurringLabel,
   weekdayOf,
   type Absence,
   type Person,
+  type RecurringDayOff,
   type SpecialDay,
 } from '../../lib/holidays'
 import { nameOf } from './MonthGrid'
@@ -24,6 +26,7 @@ function longDay(day: string): string {
 }
 
 function sourceText(absence: Absence, person: Person | undefined): string {
+  if (absence.source === 'recurring') return `Recurring day off · every ${LONG_WEEKDAYS[weekdayOf(absence.start_date) - 1]}`
   const type = person?.work_type ?? (absence.source === 'sodeco' ? 'employee' : null)
   const who = type ? WORK_TYPE_SHORT[type] : 'Group not chosen yet'
   const where = absence.source === 'sodeco' ? 'from Sodiwe' : 'added in the app'
@@ -44,6 +47,10 @@ interface DayPanelProps {
   week: { email: string; days: number }[]
   mine: Absence[]
   myNote: string | null
+  /** The signed-in colleague's recurring days off (e.g. every Wednesday). */
+  myRecurring: RecurringDayOff[]
+  /** Opens the recurring days off form; missing while it can't be used (database update not run). */
+  onEditRecurring?: () => void
   personOf: (email: string) => Person | undefined
   me: string
   canChange: (absence: Absence) => boolean
@@ -91,6 +98,8 @@ export default function DayPanel({
   week,
   mine,
   myNote,
+  myRecurring,
+  onEditRecurring,
   personOf,
   me,
   canChange,
@@ -195,6 +204,38 @@ export default function DayPanel({
           </ul>
         )}
         {myNote && <p className="mt-2.5 text-xs leading-relaxed text-muted">{myNote}</p>}
+        {(myRecurring.length > 0 || onEditRecurring) && (
+          <div className="mt-3.5">
+            <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted">Every week</h4>
+            {myRecurring.length > 0 && (
+              <ul className="mb-2 space-y-2">
+                {myRecurring.map((r) => (
+                  <li key={r.id} className="chip chip-recurring flex items-center gap-2 rounded-lg py-1.5 pl-3 pr-1 text-[13px]">
+                    <Repeat className="size-3.5 shrink-0" />
+                    <span className="min-w-0 truncate font-semibold">{recurringLabel(r)}</span>
+                    {onEditRecurring ? (
+                      <button
+                        type="button"
+                        onClick={onEditRecurring}
+                        className="ml-auto rounded-md p-1.5 hover:bg-surface-2 hover:text-fg"
+                        aria-label={`Change ${recurringLabel(r, false)}`}
+                      >
+                        <Pencil className="size-3.5" />
+                      </button>
+                    ) : (
+                      <span className="ml-auto h-7" />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {onEditRecurring && myRecurring.length === 0 && (
+              <button type="button" onClick={onEditRecurring} className="text-left text-xs font-medium text-primary hover:underline">
+                Work 4 days out of 5, or another fixed day off? Add a recurring day off.
+              </button>
+            )}
+          </div>
+        )}
       </Section>
     </aside>
   )

@@ -14,7 +14,20 @@ export interface Absence {
   end_date: string
   day_part: DayPart
   status: 'approved' | 'requested'
-  source: 'manual' | 'sodeco'
+  /** 'recurring' = one day of a recurring day off, made from a RecurringDayOff (never stored as an absence). */
+  source: 'manual' | 'sodeco' | 'recurring'
+}
+
+/** A day off that comes back every week, e.g. every Wednesday for someone who works 4 days out of 5. */
+export interface RecurringDayOff {
+  id: string
+  person_email: string
+  /** 1 = Monday … 5 = Friday */
+  weekday: number
+  day_part: 'full' | 'am' | 'pm'
+  /** Optional first and last day it applies (both included). */
+  starts_on: string | null
+  ends_on: string | null
 }
 
 /** A company day or period an admin marks, e.g. the festival or the group ski trip. */
@@ -155,6 +168,62 @@ export function absencesByDay(absences: Absence[], from: string, to: string): Ma
     }
   }
   return map
+}
+
+const LONG_WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
+/** 'Every Wednesday', 'Every Friday morning', with 'from Mon 5 Jan' / 'until …' when set. */
+export function recurringLabel(rule: RecurringDayOff, withDates = true): string {
+  const part = rule.day_part === 'am' ? ' morning' : rule.day_part === 'pm' ? ' afternoon' : ''
+  const parts = [`Every ${LONG_WEEKDAYS[rule.weekday - 1]}${part}`]
+  if (withDates && rule.starts_on) parts.push(`from ${dayLabel(rule.starts_on)}`)
+  if (withDates && rule.ends_on) parts.push(`until ${dayLabel(rule.ends_on)}`)
+  return parts.join(' ')
+}
+
+export const RECURRING_PREFIX = 'recurring-'
+
+/**
+ * The recurring days off in [from, to], one per working day, as absences with
+ * source 'recurring'. Skipped on public holidays, and on days the person already
+ * has days off planned (those show instead).
+ */
+export function recurringAbsences(
+  rules: RecurringDayOff[],
+  from: string,
+  to: string,
+  planned: Absence[] = [],
+): Absence[] {
+  if (rules.length === 0 || to < from) return []
+  const plannedByPerson = new Map<string, Absence[]>()
+  for (const a of planned) {
+    const list = plannedByPerson.get(a.person_email)
+    if (list) list.push(a)
+    else plannedByPerson.set(a.person_email, [a])
+  }
+  const out: Absence[] = []
+  for (const rule of rules) {
+    const start = rule.starts_on && rule.starts_on > from ? rule.starts_on : from
+    const end = rule.ends_on && rule.ends_on < to ? rule.ends_on : to
+    if (end < start) continue
+    // First day in range on the rule's weekday, then every 7 days.
+    let day = addDays(start, (rule.weekday - weekdayOf(start) + 7) % 7)
+    const theirs = plannedByPerson.get(rule.person_email) ?? []
+    for (; day <= end; day = addDays(day, 7)) {
+      if (!isWorkingDay(day)) continue
+      if (theirs.some((a) => a.start_date <= day && a.end_date >= day)) continue
+      out.push({
+        id: `${RECURRING_PREFIX}${rule.id}-${day}`,
+        person_email: rule.person_email,
+        start_date: day,
+        end_date: day,
+        day_part: rule.day_part,
+        status: 'approved',
+        source: 'recurring',
+      })
+    }
+  }
+  return out
 }
 
 /** Every day in [from, to], weekends included → the special days on that day. */

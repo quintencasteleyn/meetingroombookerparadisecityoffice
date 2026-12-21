@@ -103,11 +103,12 @@ Right now, Supabase's own mailer sends the account confirmation and password res
 
 You don't have to change your password: just ignore the email.
 
-## 6. Database updates: three files
+## 6. Database updates: four files
 
 1. **Special days**: the table for the festival, the ski trip…
 2. **@paradiesgartenfestival.at**: colleagues with that address can create an account too.
 3. **The 2027 festivals**: Jazz Middelheim (15–17 May), Paradise City France (11–13 June), Paradise City (2–4 July), Paradies Garten (16–18 July), Doel Festival (23–24 July) and Touquet Music Beach (27–29 August), as special days.
+4. **Recurring days off**: a day off every week, e.g. for someone who works 4 days out of 5 (grey in the calendar).
 
 Do this for each file, **in this order**:
 
@@ -116,12 +117,13 @@ Do this for each file, **in this order**:
 | 1 | [`20261204000000_special_days.sql`](../supabase/migrations/20261204000000_special_days.sql) |
 | 2 | [`20261208000000_paradies_garten_domain.sql`](../supabase/migrations/20261208000000_paradies_garten_domain.sql) |
 | 3 | [`20261208000100_festivals_2027.sql`](../supabase/migrations/20261208000100_festivals_2027.sql) |
+| 4 | [`20261221000000_recurring_days_off.sql`](../supabase/migrations/20261221000000_recurring_days_off.sql) |
 
 1. Open the file on GitHub and click the **Copy raw file** button (the copy icon at the top right of the file).
 2. In Supabase, left menu → **SQL Editor** → **New query** → paste → **Run**.
    You should see *Success. No rows returned*.
 
-Running a file twice does no harm. Afterwards, the festivals show in orange in the calendar, and you can change them in **Admin** → **Holidays** → **Special days**.
+Running a file twice does no harm. Afterwards, the festivals show in orange in the calendar, and you can change them in **Admin** → **Holidays** → **Special days**. The **Recurring day off** button appears at the top of the holiday planner.
 
 ## 7. Send the team email
 

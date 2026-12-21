@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Plus, RefreshCw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, RefreshCw, Repeat } from 'lucide-react'
 import { Button, Dialog } from '../components/ui'
 import MonthGrid from '../components/holidays/MonthGrid'
 import DayPanel, { absenceRange } from '../components/holidays/DayPanel'
 import AbsenceDialog from '../components/holidays/AbsenceDialog'
+import RecurringDialog from '../components/holidays/RecurringDialog'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { useLocalPreference } from '../lib/hooks'
@@ -16,11 +17,14 @@ import {
   addDays,
   isWorkingDay,
   mondayOf,
+  recurringAbsences,
   specialDaysByDay,
   useAbsences,
   usePeople,
+  useRecurringDaysOff,
   useSpecialDays,
   type Absence,
+  type RecurringDayOff,
 } from '../lib/holidays'
 
 const MONTHS = [
@@ -88,6 +92,7 @@ export default function HolidaysPage() {
   const [sodiweHint, setSodiweHint] = useState(false)
   const [hideSodiweHint, setHideSodiweHint] = useLocalPreference<'0' | '1'>('pcr-hide-sodiwe-hint', '0')
   const [removing, setRemoving] = useState<Absence | null>(null)
+  const [recurringOpen, setRecurringOpen] = useState(false)
   const [working, setWorking] = useState(false)
 
   const count = countPref === '1' ? 1 : 2
@@ -101,6 +106,7 @@ export default function HolidaysPage() {
   const { absences: stored, reload } = useAbsences(loadFrom, loadTo)
   const { people: everyone } = usePeople()
   const { specialDays } = useSpecialDays(loadFrom, loadTo)
+  const { rules: storedRules, missing: recurringMissing, reload: reloadRecurring } = useRecurringDaysOff()
   const specialsByDay = useMemo(() => specialDaysByDay(specialDays, loadFrom, loadTo), [specialDays, loadFrom, loadTo])
 
   const me = profile?.email ?? ''
@@ -127,6 +133,19 @@ export default function HolidaysPage() {
         : stored,
     [practising, stored, practice, me, loadFrom, loadTo],
   )
+  // Recurring days off (e.g. every Wednesday): everyone can set their own, whatever their group.
+  // While an admin views the app as a colleague, their own make way for practice ones.
+  const [practiceRules, setPracticeRules] = useState<RecurringDayOff[]>([])
+  useEffect(() => setPracticeRules([]), [viewAs])
+  const rules = useMemo(
+    () => (viewAs ? [...storedRules.filter((r) => r.person_email !== me), ...practiceRules] : storedRules),
+    [viewAs, storedRules, practiceRules, me],
+  )
+  const myRecurring = useMemo(() => rules.filter((r) => r.person_email === me), [rules, me])
+  const withRecurring = useMemo(
+    () => [...absences, ...recurringAbsences(rules, loadFrom, loadTo, absences)],
+    [absences, rules, loadFrom, loadTo],
+  )
   const personOf = useCallback((email: string) => byEmail.get(email), [byEmail])
   // Days off are added by hand by everyone except full-time employees (whose days
   // off come from Sodiwe only): by themselves, or by an admin for them.
@@ -144,12 +163,12 @@ export default function HolidaysPage() {
 
   const visible = useMemo(
     () =>
-      absences.filter((a) => {
+      withRecurring.filter((a) => {
         if (filter === 'all') return true
         const type = byEmail.get(a.person_email)?.work_type ?? (a.source === 'sodeco' ? 'employee' : null)
         return type === filter
       }),
-    [absences, filter, byEmail],
+    [withRecurring, filter, byEmail],
   )
   const byDay = useMemo(() => absencesByDay(visible, loadFrom, loadTo), [visible, loadFrom, loadTo])
 
@@ -306,6 +325,11 @@ export default function HolidaysPage() {
             <RefreshCw className="size-3.5" /> Your days off come from Sodiwe
           </span>
         )}
+        {profile && (
+          <Button size="sm" icon={<Repeat className="size-4" />} onClick={() => setRecurringOpen(true)}>
+            Recurring day off
+          </Button>
+        )}
         {(canAddOwn || canAddForOthers) && (
           <Button
             variant="primary"
@@ -333,6 +357,9 @@ export default function HolidaysPage() {
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="chip chip-employee chip-me rounded px-1.5 py-px font-medium">You</span> solid = your days
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="chip chip-recurring rounded px-1.5 py-px font-medium">Grey</span> recurring day off, every week
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="size-3 rounded-sm border border-rose-500/60 bg-rose-500/10" /> public holiday
@@ -370,6 +397,8 @@ export default function HolidaysPage() {
           week={week}
           mine={mine}
           myNote={myNote}
+          myRecurring={myRecurring}
+          onEditRecurring={profile ? () => setRecurringOpen(true) : undefined}
           personOf={personOf}
           me={me}
           canChange={canChange}
@@ -391,6 +420,25 @@ export default function HolidaysPage() {
           me={{ email: profile.email, full_name: profile.full_name }}
           people={isAdmin ? selfReporters : null}
           onPractice={practising ? savePractice : undefined}
+        />
+      )}
+
+      {recurringOpen && profile && (
+        <RecurringDialog
+          onClose={() => setRecurringOpen(false)}
+          onChanged={() => void reloadRecurring()}
+          me={{ email: profile.email, full_name: profile.full_name }}
+          people={isAdmin ? people : null}
+          rules={rules}
+          missing={recurringMissing}
+          practice={
+            viewAs
+              ? {
+                  save: (rule) => setPracticeRules((list) => [...list.filter((r) => r.id !== rule.id), rule]),
+                  remove: (id) => setPracticeRules((list) => list.filter((r) => r.id !== id)),
+                }
+              : undefined
+          }
         />
       )}
 

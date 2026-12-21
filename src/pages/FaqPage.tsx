@@ -83,6 +83,15 @@ export default function FaqPage() {
             see them straight away.
           </p>
         </Question>
+        <Question q="I work 4 days out of 5. How do I show my fixed day off?">
+          <p>
+            Click <span className="font-medium">Recurring day off</span> at the top of the holiday planner, pick the
+            weekday (the whole day, or only the morning or afternoon) and, if you want, from and until when. Everyone can
+            do this, whatever their group, full-time employees too. It shows in grey in the calendar every week, so it's
+            clearly not a holiday. On public holidays and on days you already have days off, it doesn't show. Change or
+            remove it in the same place. An admin can also set it for you.
+          </p>
+        </Question>
         <Question q="What are the orange days in the calendar?">
           <p>
             Special days that the admins add, like the festival or the group ski trip. Point at the day or click it to see
