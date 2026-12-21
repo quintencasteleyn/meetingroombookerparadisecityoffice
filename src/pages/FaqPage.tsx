@@ -87,7 +87,7 @@ export default function FaqPage() {
           <p>
             Click <span className="font-medium">Recurring day off</span> at the top of the holiday planner, pick the
             weekday (the whole day, or only the morning or afternoon) and, if you want, from and until when. Everyone can
-            do this, whatever their group, full-time employees too. It shows in grey in the calendar every week, so it's
+            do this, whatever their group, full-time employees too. It shows in grey (as standard) in the calendar every week, so it's
             clearly not a holiday. On public holidays and on days you already have days off, it doesn't show. Change or
             remove it in the same place. An admin can also set it for you.
           </p>

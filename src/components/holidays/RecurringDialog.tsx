@@ -96,7 +96,7 @@ export default function RecurringDialog({ onClose, onChanged, me, people, rules,
       : await supabase.from('recurring_days_off').insert({ person_email, ...changes })
     setSaving(false)
     if (err) return setError(friendlyError(err))
-    toast(editingId ? 'Your changes are saved.' : 'Recurring day off added. Your colleagues see it in grey.')
+    toast(editingId ? 'Your changes are saved.' : 'Recurring day off added. Your colleagues see it in the calendar.')
     resetForm()
     onChanged()
   }
@@ -142,7 +142,7 @@ export default function RecurringDialog({ onClose, onChanged, me, people, rules,
           )}
           <p className="text-sm text-muted">
             A day off that comes back every week, for example when {forSomeoneElse ? 'someone works' : 'you work'} 4
-            days out of 5. Colleagues see it in grey in the calendar. Public holidays and planned days off take its
+            days out of 5. Colleagues see it in the calendar, in grey as standard. Public holidays and planned days off take its
             place on those days.
           </p>
 
