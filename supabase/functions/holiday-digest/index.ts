@@ -11,7 +11,7 @@ import { corsHeaders, json } from '../_shared/cors.ts'
 import { adminClient, appUrl, getCaller } from '../_shared/supabase.ts'
 import { mailFrom, sendMail } from '../_shared/mailer.ts'
 import { buildDigest, EXTRA_WEEKS, type Digest } from '../_shared/digest.ts'
-import { addDays, mondayOf, type Absence, type SpecialDay } from '../_shared/holidays.ts'
+import { addDays, mondayOf, type Absence, type RecurringDayOff, type SpecialDay } from '../_shared/holidays.ts'
 
 type Action = 'scheduled' | 'preview' | 'test' | 'send'
 
@@ -52,7 +52,7 @@ async function loadSettings(admin: SupabaseClient): Promise<Settings> {
 
 async function compose(admin: SupabaseClient, monday: string): Promise<Digest> {
   const lastDay = addDays(monday, 7 * (EXTRA_WEEKS + 1) - 1)
-  const [absences, staff, profiles, special] = await Promise.all([
+  const [absences, staff, profiles, special, recurring] = await Promise.all([
     admin
       .from('absences')
       .select('id, person_email, start_date, end_date, day_part, status, source')
@@ -66,10 +66,13 @@ async function compose(admin: SupabaseClient, monday: string): Promise<Digest> {
       .select('id, name, start_date, end_date, note')
       .lte('start_date', lastDay)
       .gte('end_date', monday),
+    admin.from('recurring_days_off').select('id, person_email, weekday, day_part, starts_on, ends_on'),
   ])
   if (absences.error) throw absences.error
   // Special days are an extra: until their database update has run, the email goes out without them.
   if (special.error) console.error('Special days not loaded:', special.error.message)
+  // Recurring days off too: without their database update, the email goes out without them.
+  if (recurring.error) console.error('Recurring days off not loaded:', recurring.error.message)
   if (staff.error) throw staff.error
   if (profiles.error) throw profiles.error
 
@@ -84,6 +87,7 @@ async function compose(admin: SupabaseClient, monday: string): Promise<Digest> {
     (email) => names.get(email) ?? email,
     `${appUrl()}#/holidays`,
     special.error ? [] : ((special.data ?? []) as SpecialDay[]),
+    recurring.error ? [] : ((recurring.data ?? []) as RecurringDayOff[]),
   )
 }
 

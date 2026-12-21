@@ -6,9 +6,11 @@ import {
   addDays,
   dayLabel,
   describeWeek,
+  partLabel,
   rangeLabel,
   summarizeWeek,
   type Absence,
+  type RecurringDayOff,
   type SpecialDay,
   type WeekSummary,
 } from './holidays.ts'
@@ -32,7 +34,18 @@ function weekTable(week: WeekSummary, emptyText: string): string {
         describeWeek(p, week.workingDays),
       )}</td>`,
   )
-  if (rows.length === 0) rows.push(`<td colspan="2" style="${cell}color:#64748b">${escapeHtml(emptyText)}</td>`)
+  if (rows.length === 0) {
+    // With recurring days off below, "nobody is off" would contradict them.
+    const text = week.recurring.length > 0 ? 'No days off planned.' : emptyText
+    rows.push(`<td colspan="2" style="${cell}color:#64748b">${escapeHtml(text)}</td>`)
+  }
+  if (week.recurring.length > 0) {
+    // One grey line: 'Every week: Léa Martin (Mon), Anna Peeters (Fri afternoon)'.
+    const list = week.recurring
+      .map((r) => `${r.name} (${dayLabel(r.date).split(' ')[0]}${r.part === 'full' ? '' : ` ${partLabel(r.part)}`})`)
+      .join(', ')
+    rows.push(`<td colspan="2" style="${cell}color:#64748b;font-size:13px">${escapeHtml(`Every week: ${list}`)}</td>`)
+  }
   for (const s of week.specialDays) {
     const note = s.note ? ` · ${s.note}` : ''
     rows.push(
@@ -66,9 +79,10 @@ export function buildDigest(
   nameOf: (email: string) => string,
   link: string,
   specialDays: SpecialDay[] = [],
+  recurring: RecurringDayOff[] = [],
 ): Digest {
   const weeks = Array.from({ length: EXTRA_WEEKS + 1 }, (_, i) =>
-    summarizeWeek(addDays(firstMonday, 7 * i), absences, nameOf, specialDays),
+    summarizeWeek(addDays(firstMonday, 7 * i), absences, nameOf, specialDays, recurring),
   )
   const [next, ...later] = weeks
   const nextRange = rangeLabel(next.monday, addDays(next.monday, 4))
@@ -94,7 +108,7 @@ export function buildDigest(
       sections,
       button: { text: 'Open the holiday planner', url: link },
       footnote:
-        "Full-time employees' days off come from Sodiwe. Everyone else adds their own in the holiday planner. Something not right? Let one of the admins know.",
+        "Full-time employees' days off come from Sodiwe. Everyone else adds their own in the holiday planner. \"Every week\" are recurring days off, e.g. for colleagues who work 4 days out of 5; everyone sets their own in the planner. Something not right? Let one of the admins know.",
     }),
   }
 }

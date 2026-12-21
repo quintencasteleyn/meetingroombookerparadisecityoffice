@@ -270,6 +270,8 @@ export interface WeekSummary {
   /** Special days anywhere in the week, weekend included. */
   specialDays: SpecialDay[]
   people: PersonWeek[]
+  /** Recurring days off this week (e.g. every Wednesday), kept apart from the planned days off. */
+  recurring: { email: string; name: string; date: string; part: DayPart }[]
 }
 
 export function summarizeWeek(
@@ -277,6 +279,7 @@ export function summarizeWeek(
   absences: Absence[],
   nameOf: (email: string) => string,
   specialDays: SpecialDay[] = [],
+  recurringRules: RecurringDayOff[] = [],
 ): WeekSummary {
   const weekDays = eachDay(monday, addDays(monday, 4))
   const workingDays = weekDays.filter(isWorkingDay)
@@ -306,7 +309,12 @@ export function summarizeWeek(
     .filter((s) => s.start_date <= sunday && s.end_date >= monday)
     .sort((a, b) => a.start_date.localeCompare(b.start_date))
 
-  return { monday, workingDays, holidays, specialDays: inWeek, people }
+  // Recurring days off, except on days the person already has days off planned.
+  const recurring = recurringAbsences(recurringRules, monday, addDays(monday, 4), absences)
+    .map((a) => ({ email: a.person_email, name: nameOf(a.person_email), date: a.start_date, part: a.day_part }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
+
+  return { monday, workingDays, holidays, specialDays: inWeek, people, recurring }
 }
 
 /** 'Full week', or the exact days: 'Mon 19 – Tue 20 Oct, Thu 22 Oct (morning)'. */
