@@ -1,6 +1,6 @@
 # Paradise City Office: status
 
-*Last updated: 8 December 2026*
+*Last updated: 21 December 2026*
 
 ## At a glance
 
@@ -11,7 +11,7 @@
 | Three groups | ✅ Live (full-time employee, freelancers and other, French and Austrian team) |
 | FAQ | ✅ Live, including "How do I change my status? Ask one of the admins" |
 | Meeting rooms | ⏸️ Paused: hidden from the menu, Admin and the FAQ. Bookings are kept |
-| Weekly "who's off" email | ⏸️ Built, but the Friday schedule is **off** until your GO, and sending from Microsoft 365 isn't set up in Supabase yet (`MAIL_FROM` and the other email settings are missing) |
+| Weekly "who's off" email | ⏸️ Built, but the Friday schedule is **off** until your GO, and sending from Microsoft 365 isn't set up yet. It will send from the shared mailbox team-updates@paradisecity.be (*Paradise City Team*) |
 | Sodiwe connection | ✅ **Works from your computer** (4 December): certificate accepted, 64 days off for 7 employees read. Runs every day at 11:00 |
 | Admin "view as" | ✅ Admins can see and try the app as a colleague of each group; days off added that way are a practice, never saved |
 
@@ -45,23 +45,24 @@
 - The connection test now shows step by step where a connection gets stuck (name lookup, port, secure handshake) and from which IP address it came.
 - 25 November: from GitHub, port 443 of `docs.sodiwe.be` gives no answer at all (a firewall). 2 December: from your computer, the browser gets Sodiwe's "403 Forbidden" page, so your connection gets through (the 403 is only because a browser doesn't present the certificate).
 
+- **Shared mailbox team-updates@paradisecity.be** (15 December): Consultrix created it, shown as *Paradise City Team*, with Send As and Full Access for you. They didn't allow *Mail.Send* for the whole company, so the app will be locked to this one mailbox in Exchange (FINISH-SETUP part 2). The setup guide was rewritten for this on 21 December.
+
 ## Waiting on you
 
 The click-by-click steps for 1–3 are in **[FINISH-SETUP.md](FINISH-SETUP.md)**.
 
 **Before inviting colleagues, in this order:**
 
-1. **Email from quinten@paradisecity.be** (FINISH-SETUP parts 1–5): Microsoft Entra, Supabase, two tests. Until this is done, "Send me a test" answers *Missing function secret MAIL_FROM*, and colleagues most likely won't get their sign-up confirmation email.
-2. **Three database updates** (part 6): special days, @paradiesgartenfestival.at, the 2027 festivals.
-3. **Send the team email** (part 7). The draft "PCG - Holiday planner & overview" is in the Drafts folder of quinten@paradisecity.be. Add @paradiesgartenfestival.at to its list of addresses. Point 4 says the first Friday email goes out "this Friday", which only happens after item 4.
+1. **Email from team-updates@paradisecity.be** (FINISH-SETUP parts 1–6): you register the app in Entra, Consultrix locks it to that mailbox, then the Supabase settings and two tests. Until this is done, "Send me a test" answers *Missing function secret MAIL_FROM*, and colleagues most likely won't get their sign-up confirmation email.
+2. **Three database updates** (part 7), if not done yet: special days, @paradiesgartenfestival.at, the 2027 festivals.
+3. **Send the team email** (part 8). The draft "PCG - Holiday planner & overview" is in the Drafts folder of quinten@paradisecity.be. Add @paradiesgartenfestival.at to its list of addresses, and change "this Friday" to "Friday 8 January".
 
 **When you want:**
 
-4. **The Friday email, your go:** confirm the recipients (by default everyone with an account plus the employee list, in BCC) and the time (Friday afternoon). Claude then switches on the schedule, and you add the `CRON_SECRET` in Supabase and GitHub (README step 9). Needs item 1 first.
+4. **The Friday email, your go**, best from Friday 8 January (the next two Fridays are Christmas Day and New Year's Day): confirm the recipients (by default everyone with an account plus the employee list, in BCC) and the time (Friday afternoon). Claude then switches on the schedule, and you add the `CRON_SECRET` in Supabase and GitHub (README step 9). Needs item 1 first.
 5. **Replace the legacy Supabase keys** (security clean-up): new keys in Supabase, the website's key in GitHub, and the Sodiwe setup on your computer run again with the new secret key. Claude walks you through it.
-6. **Limit the Microsoft app to your mailbox** (Exchange Online PowerShell), after item 1. Claude walks you through it.
-7. **Names in capitals** (e.g. "TILLO L."): they come from the employee list. To change them, paste the list again with normal capitalisation in **Admin → Holidays → Add or update employees**.
-8. **Renewal reminder** in your calendar for the Microsoft client secret, about 23 months after you create it (part 1, step 9).
+6. **Names in capitals** (e.g. "TILLO L."): they come from the employee list. To change them, paste the list again with normal capitalisation in **Admin → Holidays → Add or update employees**.
+7. **Renewal reminder** in your calendar for the Microsoft client secret, about 23 months after you create it (part 1, step 9).
 
 **Later, ideas:**
 
