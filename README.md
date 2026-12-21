@@ -126,9 +126,9 @@ Then run the other files in `supabase/migrations/` the same way, **in date order
 
 ### 4. Let the app send email from Microsoft 365
 
-The app sends all emails (account confirmation, password reset, guest invitations, admin notices, the weekly holiday email) from one mailbox through Microsoft Graph. Paradise City sends from **quinten@paradisecity.be**; a shared mailbox works the same way, and switching later only changes `MAIL_FROM`.
+The app sends all emails (account confirmation, password reset, guest invitations, admin notices, the weekly holiday email) from one mailbox through Microsoft Graph. Paradise City sends from the shared mailbox **team-updates@paradisecity.be** (*Paradise City Team*). The app may send only from that mailbox: the Microsoft 365 admin locks it with Exchange's *RBAC for Applications*, so no permission for the whole company is needed. Switching to another mailbox later means changing `MAIL_FROM` and asking the admin to move that lock.
 
-**Step by step: [docs/FINISH-SETUP.md](docs/FINISH-SETUP.md), part 1.** That guide covers this step, the email settings of step 6, and step 7, click by click.
+**Step by step: [docs/FINISH-SETUP.md](docs/FINISH-SETUP.md), parts 1–2.** That guide covers this step, the email settings of step 6, and step 7, click by click.
 
 ### 5. Deploy the email and admin functions
 
@@ -140,12 +140,12 @@ The app sends all emails (account confirmation, password reset, guest invitation
 
 Supabase → **Edge Functions → Secrets**:
 
-- `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MAIL_FROM` and `APP_URL`: see [docs/FINISH-SETUP.md](docs/FINISH-SETUP.md), part 2.
+- `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MAIL_FROM` and `APP_URL`: see [docs/FINISH-SETUP.md](docs/FINISH-SETUP.md), part 3.
 - `CRON_SECRET`: see [step 9](#9-the-weekly-holiday-email).
 
 ### 7. Configure login and emails in Supabase
 
-Site URL, redirect URLs, email confirmation and the **Send Email hook** that sends confirmation and password-reset emails through Microsoft 365: see [docs/FINISH-SETUP.md](docs/FINISH-SETUP.md), part 4.
+Site URL, redirect URLs, email confirmation and the **Send Email hook** that sends confirmation and password-reset emails through Microsoft 365: see [docs/FINISH-SETUP.md](docs/FINISH-SETUP.md), part 5.
 
 ### 8. First sign-in
 
