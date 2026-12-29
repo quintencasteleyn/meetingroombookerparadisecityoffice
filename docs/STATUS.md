@@ -50,7 +50,7 @@
 
 ## Waiting on you
 
-The click-by-click steps for 1–3 are in **[FINISH-SETUP.md](FINISH-SETUP.md)**.
+The click-by-click steps for 1–3 are in **[FINISH-SETUP.md](FINISH-SETUP.md)**. Why the email goes this way, and the free and paid alternatives: [How the app sends email: the options](FINISH-SETUP.md#how-the-app-sends-email-the-options).
 
 **Before inviting colleagues, in this order:**
 

@@ -13,6 +13,32 @@ The app sends its emails from the shared mailbox **team-updates@paradisecity.be*
 
 What's left can only be done with your own access: Microsoft Entra, the Supabase dashboard, the GitHub and Supabase secrets, and sending emails.
 
+## How the app sends email: the options
+
+The app has to send two kinds of email:
+- **the weekly "who's off" email**, every Friday;
+- **sign-up confirmations and password resets**, at any moment, without anyone doing anything.
+
+The second kind is why a fully manual setup isn't enough: colleagues have to get their confirmation link straight away.
+
+| # | Option | Cost | Covers | What it takes | Verdict |
+|---|---|---|---|---|---|
+| 1 | **The app may send only as team-updates@** (Exchange *RBAC for Applications*) | **Free** | Everything: Friday email, sign-up and password emails, booking emails | You: register the app (part 1) and send the reply that's ready in your Drafts (part 2). Consultrix: a few PowerShell commands, once. No code change. | ⭐ **Preferred.** This guide follows it. |
+| 2 | Company-wide *Mail.Send* (the first request) | Free | Everything | — | ❌ Refused by Consultrix: the app could send as anyone in the company. |
+| 3 | A weekly draft in team-updates@ that you send yourself | Free | Only the Friday email | The same kind of Consultrix permission as option 1 (write access instead of send access), plus your time every Friday | ❌ No gain over option 1. |
+| 4 | Free email service, e.g. Brevo (free plan: a few hundred emails a day) | Free | Everything | Whoever manages the paradisecity.be domain adds a few DNS records. Claude adapts the app (1–2 hours). | 🔁 **Best backup** if Consultrix refuses option 1. |
+| 5 | Power Automate Premium | About €15 per month (one licence; check Microsoft's current price) | Everything | You: buy the licence and make a flow. Claude adapts the app (about half a day). | 🔁 Only if options 1 and 4 are both impossible. |
+| 6 | Manual Friday email: a *Copy email* button in Admin → Holidays, plus a Friday reminder in your calendar | Free | Only the Friday email, about 2 minutes of your time each Friday | Claude builds it (about 1 hour). You paste it into a new email from **Paradise City Team** (your *Send As* right) and send. | 🩹 Stopgap for the Friday email only; sign-up emails still need option 1, 4 or 5. |
+
+**Why option 1:**
+- It costs nothing.
+- It's the safest: the app can send from one mailbox only.
+- It needs no code change.
+- Everything goes out automatically.
+- It only asks Consultrix for a one-time action, and the reply to them is already written.
+
+**If Consultrix says no:** ask whoever manages the paradisecity.be domain whether they can add DNS records (option 4). If they can't either, it's option 5.
+
 **You need:** about 30 minutes, access to Microsoft Entra to register an app, access to the Supabase project, and Consultrix for part 2.
 
 **Tip:** open Notepad next to your browser. You'll copy five values, **A** to **E**:
