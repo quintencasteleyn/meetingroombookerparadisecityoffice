@@ -10,6 +10,7 @@
 // second answer is still waiting for approval.
 // Absence codes differ from one payroll office to another, so which ones
 // count as days off is a setting (sick leave must stay out of the planner).
+// A negative duration takes the day back (a cancelled absence).
 
 /** Up to this many hours on one day counts as half a day off (when Silae gives hours, not days). */
 export const HALF_DAY_HOURS = 4.5
@@ -63,13 +64,56 @@ function identity(absence) {
   ].join('|')
 }
 
-/** How much of a single day the absence takes: 1 or 0.5. null = no usable duration (cancelled). */
+/** How much of a single day the absence takes: 1 or 0.5, negative when it takes a day back. */
 function partOfDay(absence) {
   const days = Number(absence?.dureeEnJoursSiJourUnique)
-  if (Number.isFinite(days) && days !== 0) return days < 0 ? null : days < 1 ? 0.5 : 1
+  if (Number.isFinite(days) && days !== 0) return Math.sign(days) * (Math.abs(days) < 1 ? 0.5 : 1)
   const hours = Number(absence?.dureeEnHeuresSiJourUnique)
-  if (Number.isFinite(hours) && hours !== 0) return hours < 0 ? null : hours <= HALF_DAY_HOURS ? 0.5 : 1
+  if (Number.isFinite(hours) && hours !== 0) return Math.sign(hours) * (Math.abs(hours) <= HALF_DAY_HOURS ? 0.5 : 1)
   return 1 // no duration given: the whole day
+}
+
+/** Weekdays an absence covers (a single day: 1 or 0.5, negative when it takes a day back). */
+function weekdaysOf(absence) {
+  const start = silaeDay(absence?.dateDebutAbsence)
+  if (!start) return 0
+  const end = silaeDay(absence?.dateFinAbsence) ?? start
+  if (end < start) return 0
+  if (start === end) return isWeekday(start) ? partOfDay(absence) : 0
+  let n = 0
+  for (let d = start; d <= end; d = addDays(d, 1)) if (isWeekday(d)) n++
+  return n
+}
+
+/**
+ * Per absence code: how many absences, how many weekdays, and how many
+ * corrections (negative or "rectificative"). Enough to match the codes to
+ * a payroll office's list of absences by type, without dates or names.
+ */
+export function codeStats(absences) {
+  const stats = new Map()
+  for (const a of absences) {
+    if (!silaeDay(a?.dateDebutAbsence)) continue
+    const code = codeOf(a)
+    const s = stats.get(code) ?? { count: 0, days: 0, corrections: 0 }
+    const days = weekdaysOf(a)
+    s.count++
+    s.days += days
+    if (days < 0 || a?.absenceRectificative === true) s.corrections++
+    stats.set(code, s)
+  }
+  return stats
+}
+
+/** "CP (39×, 120 days), MAL (2×, 5 days)". Codes and totals only, so it can be logged. */
+export function codeStatsSummary(stats) {
+  const days = (n) => `${Number.isInteger(n) ? n : n.toFixed(1)} ${Math.abs(n) === 1 ? 'day' : 'days'}`
+  return (
+    [...stats]
+      .sort(([a], [b]) => a.localeCompare(b, 'fr', { numeric: true }))
+      .map(([c, s]) => `${c || '(no code)'} (${s.count}×, ${days(s.days)}${s.corrections ? `; ${s.corrections} ${s.corrections === 1 ? 'correction' : 'corrections'}` : ''})`)
+      .join(', ') || 'none'
+  )
 }
 
 /**
@@ -115,22 +159,19 @@ export function daysOff({ approved, all = null }, { include = [], exclude = [] }
       continue
     }
     const part = start === end ? partOfDay(absence) : 1
-    if (part === null) {
-      skipped++
-      continue
-    }
     for (let d = start; d <= end; d = addDays(d, 1)) {
       if (!isWeekday(d)) continue
       const key = `${d}|${status}`
-      totals.set(key, Math.min(1, (totals.get(key) ?? 0) + part))
+      totals.set(key, (totals.get(key) ?? 0) + part)
     }
   }
 
   const entries = []
   for (const [key, total] of totals) {
+    if (total <= 0) continue // taken back, or nothing left
     const [date, status] = key.split('|')
     // A day that's approved in full needs no request on top.
-    if (status === 'requested' && totals.get(`${date}|approved`) === 1) continue
+    if (status === 'requested' && (totals.get(`${date}|approved`) ?? 0) >= 1) continue
     entries.push({ date, part: total >= 1 ? 'full' : 'half', status })
   }
   entries.sort((a, b) => a.date.localeCompare(b.date) || a.status.localeCompare(b.status))

@@ -179,7 +179,8 @@ test('--test logs in, reads the employees and their absences, and prints only co
   assert.equal(code, 0, out)
   assert.match(out, /OK: Silae accepted the ClientID and ClientSecret/)
   assert.match(out, /3 active employees/)
-  assert.match(out, /Absence codes Silae uses: CP \(2×\), MAL \(1×\), RTT \(1×\)/)
+  assert.match(out, /Absence codes since 2024-12, approved: CP \(1×, 5 days\), MAL \(1×, 1 day\), RTT \(1×, 0\.5 days\)/)
+  assert.match(out, /Days not approved yet \(all codes\): 2\./)
   assert.match(out, /Copied into the planner: nothing yet/)
   assertPublicLogIsClean(out)
 
@@ -197,7 +198,8 @@ test('--test logs in, reads the employees and their absences, and prints only co
   const first = absences[0].json
   assert.equal(first.numeroDossier, 'TESTDOSSIER')
   assert.equal(first.requeteSalarieAbsences.matriculeSalarie, '00001')
-  assert.match(first.requeteSalarieAbsences.periodeDebut, /^\d{4}-\d{2}-01T00:00:00$/)
+  // The test reads the history since RFN took over, to match the codes with RFN's lists.
+  assert.equal(first.requeteSalarieAbsences.periodeDebut, '2024-12-01T00:00:00')
   assert.deepEqual(absences.map((r) => r.json.requeteSalarieAbsences.optionFiltrage).slice(0, 2), [0, 3])
 })
 

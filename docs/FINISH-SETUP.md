@@ -17,7 +17,7 @@ RFN answered on 29 December: they can give read access to Silae's API, the payro
 
 - **The sync** (`scripts/silae-sync.mjs`): every morning, GitHub copies the days off of the French employees on the employee list from Silae: approved ones, and requests that aren't approved yet (shown as *requested*). Sick leave stays out. It was tested against a fake Silae and a fake database, including that the public GitHub log never shows names, numbers or dates.
 - **The planner:** a Silae number on the employee list (Admin → Holidays), a *Silae connection (France)* card and status line, and *from Silae* on those days off. French employees on the list no longer add days off by hand; the Austrian team and other French colleagues still do. Nothing changes until you run the database update (part 10).
-- **Reply to RFN: ready in your Outlook Drafts** (*"RE: Paradise City Group (Touquet Music Beach Festival) - API connectie RFN …"*), not sent. It asks for what's still missing: the API keys (via Silae's API portal), the cost, and which absence codes are holidays.
+- **Reply to RFN: ready in your Outlook Drafts** (*"RE: Paradise City Group (Touquet Music Beach Festival) - API connectie RFN …"*), not sent. It asks only for what's still missing: the access itself (the three keys), and whether they restrict access by IP address.
 
 What's left can only be done with your own access: Microsoft Entra, the Supabase dashboard, the GitHub and Supabase secrets, and sending emails.
 
@@ -233,25 +233,51 @@ Don't click **Run workflow** there: that sends the email to everyone right away.
 
 ## 10. The French team: Silae
 
-*Needs the API keys from RFN first: the reply in your Drafts asks for them. The full explanation is in the README, [step 12](../README.md#12-connect-silae-france).*
+*The full technical explanation is in the README, [step 12](../README.md#12-connect-silae-france).*
 
-1. **Send the reply to RFN** from your Drafts (check it first). RFN asks Silae for an API account for Paradise City; Silae then emails you an invitation to the **Silae API portal** (api-portal.silae.fr). Accept it.
-2. **Database update:** run [`20261229000000_silae_france.sql`](../supabase/migrations/20261229000000_silae_france.sql) in Supabase → **SQL Editor** → **New query** → paste → **Run** (as in part 7). Running it twice does no harm.
-3. **Employee list:** planner → **Admin** → **Holidays** → *Employee list* → **Add or update employees** → choose **French employees (Silae numbers)** → paste one line per person: `work email, full name, Silae number` → **Save**. Check each person's work email first: it must be the address they use (or will use) to sign in to the planner. Their days off added by hand are then removed: from now on they come from Silae.
-4. **The keys**, in the Silae API portal:
-   - **ClientID**: on the general information page;
-   - **ClientSecret**: generate it and copy it straight away (it's shown only once, and expires after a year);
-   - **subscription key**: in the menu (⋮) of the access configuration RFN made; check that the configuration is **Activé**.
-5. **GitHub** → this repository → **Settings** → **Secrets and variables** → **Actions** → **Secrets** → **New repository secret**, three times:
+**Where it stands (29 December).** Everything on our side is built and tested. What's missing is **access**: every call to Silae's API needs three keys, and RFN hasn't sent them yet. Karel's email of 29 December has the payroll file number (`PARADISECI`), the four Silae numbers and the list of absences since the takeover, but no keys. There's nothing else from Silae or RFN in your mailbox either. Without the keys Silae refuses every request, and Claude isn't allowed to call Silae anyway: Silae's terms forbid AI tools on its API. The sync runs on GitHub.
+
+The three keys:
+
+| Key | What it is | Where it comes from |
+|---|---|---|
+| **ClientID** | The name of the API account | Silae's API portal (api-portal.silae.fr), once Silae has made an API account for Paradise City at RFN's request |
+| **ClientSecret** | The password of that account; expires after a year | Generated in the same portal; shown only once |
+| **Subscription key** | Decides which payroll file the account can read (here: `PARADISECI`, read only) | The *API access configuration* RFN sets up in Silae; the key is in the portal |
+
+How RFN gets them to you (an invitation to the portal, or another way) is up to them.
+
+### Now: two steps that don't need RFN
+
+1. **Send the reply to RFN** from your Drafts (read it first). It asks only for the keys and whether Silae restricts access by IP address.
+2. **Run the database update** `20261229000000_silae_france.sql`. You can do this today: it changes nothing for anyone until French employees are on the employee list (step 5).
+
+   *What it does:* the employee list gets a column for the Silae number; days off can come from Silae; the planner gets a place for the Silae sync's status. Someone on the list **with** a Silae number belongs to the French team and gets their days off from Silae; **without** one, they're a full-time employee in Belgium (Sodiwe), as now.
+
+   *How:*
+   1. Open the file on GitHub: [`supabase/migrations/20261229000000_silae_france.sql`](../supabase/migrations/20261229000000_silae_france.sql).
+   2. Click **Copy raw file** (the copy icon at the top right of the file, next to *Raw*).
+   3. Go to [supabase.com/dashboard](https://supabase.com/dashboard) → your project → left menu **SQL Editor** → **New query** (the **+** at the top).
+   4. Click in the empty editor, paste (Ctrl+V), and click **Run** (bottom right, or Ctrl+Enter).
+   5. You should see **Success. No rows returned**. Supabase may first warn that the query has a *destructive operation*: that's about the lines that replace two old rules and an old function (`holiday_people`) with new versions. Confirm to run it. No data is removed.
+
+   *Check that it worked:* open the planner → **Admin** → **Holidays**. The *Silae connection (France)* card at the bottom now says **"Not connected yet"** (before, it said *"Not set up yet. First run the database update…"*). And **Add or update employees** now asks *"Whose numbers are these?"*, with *Full-time employees in Belgium (Sodiwe numbers)* or *French employees (Silae numbers)*.
+
+   Running it twice does no harm. If you see an error instead of *Success*, copy the red text and send it to Claude.
+
+### When RFN has sent the keys
+
+3. **Add the keys to GitHub:** this repository → **Settings** → **Secrets and variables** → **Actions** → tab **Secrets** → **New repository secret**, three times:
    - `SILAE_CLIENT_ID` = the ClientID
    - `SILAE_CLIENT_SECRET` = the ClientSecret
    - `SILAE_SUBSCRIPTION_KEY` = the subscription key
 
-   Also needed (once): the variable `SUPABASE_URL` (tab **Variables**; probably already there) and the secret `SUPABASE_SERVICE_ROLE_KEY` = Supabase → **Project Settings** → **API Keys** → the *secret* key.
-6. **Test:** GitHub → **Actions** → **Sync Silae absences (France)** → **Run workflow** → *Test the connection only* → **Run workflow**. Open the run when it's done: it ends with *Absence codes Silae uses: …*. Send that line to Claude, with which codes are holidays (RFN's answer tells you). Never sick leave (*maladie*).
-7. **Go:** once the codes are in, **Run workflow** → *Show what would change (write nothing)*, then *Sync for real*. From then on it runs every morning by itself; **Admin** → **Holidays** → *Silae connection (France)* shows the last result.
+   Also needed, once: the secret `SUPABASE_SERVICE_ROLE_KEY` (Supabase → **Project Settings** → **API Keys** → the *secret* key) and the variable `SUPABASE_URL` (tab **Variables**; most likely already there).
+4. **Test the connection:** GitHub → **Actions** → **Sync Silae absences (France)** → **Run workflow** → choose *Test the connection only* → **Run workflow**. When it's done (a minute), open the run. It shows whether Silae accepted the keys, how many employees it sees, and a line starting with **Absence codes since 2024-12**: each code Silae uses with how many absences and days since the takeover. Send that line to Claude. Claude matches it with RFN's lists of 2025–2026 (congés payés, RTT, congé sans solde, maladie, jour férié non payé, cancellations) and sets the codes, so there's nothing to ask RFN. Suggested for the planner: congés payés, RTT and congé sans solde. Never sick leave; and not *jour férié non payé*, which would show one person off on a French public holiday that everyone in France has off.
+5. **Put the French employees on the employee list**, once the codes are set (not before, or their own days off disappear before Silae fills them): **Admin** → **Holidays** → **Add or update employees** → *French employees (Silae numbers)* → paste the four lines Claude gave you (work email, name, Silae number) → **Save**.
+6. **Go:** **Run workflow** → *Show what would change (write nothing)* and check the result, then **Run workflow** → *Sync for real*. From then on it runs every morning by itself. **Admin** → **Holidays** → *Silae connection (France)* shows the last result.
 
-Put a reminder in your calendar to **renew the ClientSecret** in the Silae API portal about 11 months after step 4, and update `SILAE_CLIENT_SECRET` in GitHub.
+Put a reminder in your calendar to **renew the ClientSecret** about 11 months after you receive it (in the Silae API portal, or by asking RFN), and update `SILAE_CLIENT_SECRET` in GitHub.
 
 ---
 
