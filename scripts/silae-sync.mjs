@@ -33,7 +33,7 @@
 
 import { createClient as createSupabase } from '@supabase/supabase-js'
 import { FILTER, createClient } from './silae/client.mjs'
-import { addDays, codeSummary, daysOff, matriculeKey, mergeDays, toRows } from './silae/absences.mjs'
+import { addDays, codeStats, codeStatsSummary, codeSummary, daysOff, matriculeKey, mergeDays, toRows } from './silae/absences.mjs'
 
 const DAYS_BACK = 31
 const DAYS_AHEAD = 400
@@ -41,6 +41,9 @@ const DAYS_AHEAD = 400
 // put on a payslip a few months after it happened.
 const MONTHS_BACK = 3
 const MONTHS_AHEAD = 12
+// The test also reads the history since RFN took over the payroll (December
+// 2024), to match Silae's absence codes with RFN's lists of absences by type.
+const HISTORY_FROM = '2024-12'
 // The payroll file ("dossier") RFN gave us on 29 December 2026.
 const DEFAULT_DOSSIER = 'PARADISECI'
 // Only the absence codes listed here are copied into the planner. Codes
@@ -86,8 +89,7 @@ function settings() {
  * off, all of them (to find the requests). If Silae refuses payroll periods
  * in the future, asks again up to this month and remembers that.
  */
-function makeFetcher(client, today, { requests }) {
-  const fromMonth = monthOf(addDays(today, -MONTHS_BACK * 31))
+function makeFetcher(client, today, { requests }, fromMonth = monthOf(addDays(today, -MONTHS_BACK * 31))) {
   let toMonth = monthOf(addDays(today, MONTHS_AHEAD * 31))
   let notes = []
   return {
@@ -123,22 +125,22 @@ async function testConnection() {
   const withEmail = employees.filter((e) => e?.mel).length
   console.log(`    ${withEmail} of ${employees.length} have a work email address in Silae.`)
 
-  const fetcher = makeFetcher(client, today, options)
-  const codes = new Map()
-  let days = 0
-  let requested = 0
+  const fetcher = makeFetcher(client, today, options, HISTORY_FROM)
+  const approved = []
+  const waiting = []
   for (const [i, employee] of employees.entries()) {
     const answer = await fetcher.fetch(employee.matriculeSalarie)
-    // Count everything here (include every code), to show which codes exist.
-    const parsed = daysOff(answer, { include: [...new Set([...answer.approved, ...(answer.all ?? [])].map((a) => String(a?.codeAbsence ?? '').trim()))] })
-    for (const [code, n] of parsed.codes) codes.set(code, (codes.get(code) ?? 0) + n)
-    days += parsed.entries.length
-    requested += parsed.entries.filter((e) => e.status === 'requested').length
+    approved.push(...answer.approved)
+    // What's only in the "all" answer is not approved yet.
+    const requestedOnly = answer.all ? daysOff(answer, { include: [...codeStats(answer.all).keys()] }).entries.filter((e) => e.status === 'requested') : []
+    waiting.push(...requestedOnly)
     console.log(`OK: employee ${i + 1}: ${plural(answer.approved.length, 'approved absence', 'approved absences')}${answer.all ? `, ${answer.all.length} in total` : ''}.`)
   }
   for (const note of fetcher.notes) console.log(`Note: ${note}`)
-  console.log(`Days off found (all codes, weekdays): ${days}, of which ${requested} not approved yet.`)
-  console.log(`Absence codes Silae uses: ${codeSummary(codes)}`)
+  // Totals per code since RFN took over, to match with RFN's lists of absences by type
+  // (congés payés, RTT, congé sans solde, maladie…). No names or dates.
+  console.log(`Absence codes since ${HISTORY_FROM}, approved: ${codeStatsSummary(codeStats(approved))}`)
+  console.log(`Days not approved yet (all codes): ${waiting.length}.`)
   console.log(
     options.include.length
       ? `Copied into the planner: only ${options.include.join(', ')}.`

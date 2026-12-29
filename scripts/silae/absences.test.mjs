@@ -2,7 +2,7 @@
 // Made-up absences in Silae's format (no real people).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { codeSummary, daysOff, matriculeKey, mergeDays, silaeDay, toRows } from './absences.mjs'
+import { codeStats, codeStatsSummary, codeSummary, daysOff, matriculeKey, mergeDays, silaeDay, toRows } from './absences.mjs'
 
 const absence = (start, end, code, extra = {}) => ({
   dateDebutAbsence: `${start}T00:00:00`,
@@ -98,11 +98,10 @@ test('no codes chosen: nothing counts', () => {
   assert.equal(skipped, 1)
 })
 
-test('exclude wins over include; negative durations (cancellations) and bad dates are ignored', () => {
+test('exclude wins over include; bad dates are ignored', () => {
   const { entries, skipped } = daysOff(
     {
       approved: [
-        absence('2026-01-12', '2026-01-12', 'CP', { dureeEnJoursSiJourUnique: -1 }),
         absence('2026-01-13', '2026-01-13', 'RTT'),
         { codeAbsence: 'CP', dateDebutAbsence: 'not a date' },
         absence('2026-01-20', '2026-01-19', 'CP'),
@@ -112,7 +111,35 @@ test('exclude wins over include; negative durations (cancellations) and bad date
     { include: ['CP', 'RTT'], exclude: ['RTT'] },
   )
   assert.equal(entries.length, 0)
-  assert.equal(skipped, 2)
+  assert.equal(skipped, 1)
+})
+
+test('a negative duration takes the day back (a cancelled absence), also when it comes first', () => {
+  const { entries } = daysOff(
+    {
+      approved: [
+        absence('2026-05-29', '2026-05-29', 'CP', { dureeEnJoursSiJourUnique: -1, absenceRectificative: true }),
+        absence('2026-05-27', '2026-05-29', 'CP'),
+        absence('2026-06-01', '2026-06-01', 'CP'),
+        absence('2026-06-01', '2026-06-01', 'CP', { dureeEnJoursSiJourUnique: -0.5 }),
+      ],
+      all: null,
+    },
+    holidays,
+  )
+  assert.deepEqual(entries.map((e) => `${e.date} ${e.part}`), ['2026-05-27 full', '2026-05-28 full', '2026-06-01 half'])
+})
+
+test('codeStats counts absences, weekdays and corrections per code, to match codes with a list by type', () => {
+  const stats = codeStats([
+    absence('2026-10-08', '2026-10-25', 'CP'), // 12 weekdays
+    absence('2026-10-07', '2026-10-07', 'CP', { dureeEnJoursSiJourUnique: 0.5 }),
+    absence('2026-10-07', '2026-10-07', 'RTT', { dureeEnJoursSiJourUnique: 0.5 }),
+    absence('2025-05-29', '2025-05-29', 'CP', { dureeEnJoursSiJourUnique: -1 }),
+    absence('2025-12-08', '2025-12-09', 'MAL'),
+    { codeAbsence: 'X', dateDebutAbsence: 'no date' },
+  ])
+  assert.equal(codeStatsSummary(stats), 'CP (3×, 11.5 days; 1 correction), MAL (1×, 2 days), RTT (1×, 0.5 days)')
 })
 
 test('weekend-only absences give no days; Friday + Monday join over the weekend', () => {

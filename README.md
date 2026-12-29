@@ -266,33 +266,33 @@ The French employees' payroll is in **Silae**, at the accountant RFN (payroll fi
 
 Silae's terms don't allow connecting AI tools to its API, so the connection is plain code that runs only in GitHub Actions. Claude never gets the keys. The repository is public: the log only shows counts and absence codes. Silae updates its platform between 01:00 and 05:00, so the sync runs at 05:17 UTC (06:17 in winter, 07:17 in summer).
 
-**What RFN arranges with Silae** (their *Modèle 2: Partenaire – client final* API account; RFN is billed by Silae, per payslip in the file):
+**What RFN arranges with Silae** (their *Modèle 2: Partenaire – client final* API account):
 
 - an **API account** for Paradise City. Silae then invites the email address you give RFN to the [Silae API portal](https://api-portal.silae.fr);
 - an **API access configuration** on the file `PARADISECI`, with a Silae user that can only read (a *contact dédié API*).
 
 **Then you (about 15 minutes):**
 
-1. Run the database update [`20261229000000_silae_france.sql`](supabase/migrations/20261229000000_silae_france.sql) in the Supabase SQL Editor (as in [step 2](#2-create-the-database)).
-2. **Employee list:** **Admin → Holidays** → **Add or update employees** → choose *French employees (Silae numbers)* → paste one line per person: work email, full name, Silae number (e.g. `00001`). Their days off added by hand are removed: from then on they come from Silae.
-3. In the Silae API portal: copy the **ClientID**, generate a **ClientSecret** (it's shown only once; it expires after a year) and the **subscription key** of the access configuration, and check that the configuration is **active**.
-4. GitHub → this repository → **Settings** → **Secrets and variables** → **Actions** → **Secrets** → **New repository secret**, three times: `SILAE_CLIENT_ID`, `SILAE_CLIENT_SECRET`, `SILAE_SUBSCRIPTION_KEY`. The sync also needs the variable `SUPABASE_URL` and the secret `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API keys: the *secret* / `service_role` key).
-5. **Actions** → **Sync Silae absences (France)** → **Run workflow** → *Test the connection only*. It logs in, counts the employees and their absences, and lists the **absence codes** Silae uses, e.g. `CP (12×), MAL (2×), RTT (9×)`.
-6. **Choose the codes that are holidays** (congés payés, RTT, unpaid leave…, never sick leave): tell Claude, or add the variable `SILAE_ABSENCE_CODES`, e.g. `CP,RTT,CSS`. Until then the sync copies nothing and Admin → Holidays says so.
+1. Run the database update [`20261229000000_silae_france.sql`](supabase/migrations/20261229000000_silae_france.sql) in the Supabase SQL Editor (as in [step 2](#2-create-the-database)). This can be done any time: nothing changes for anyone until French employees are on the employee list.
+2. Get the three keys (from the Silae API portal, or however RFN shares them): the **ClientID**, a **ClientSecret** (shown only once; it expires after a year) and the **subscription key** of the access configuration, which must be **active**.
+3. GitHub → this repository → **Settings** → **Secrets and variables** → **Actions** → **Secrets** → **New repository secret**, three times: `SILAE_CLIENT_ID`, `SILAE_CLIENT_SECRET`, `SILAE_SUBSCRIPTION_KEY`. The sync also needs the variable `SUPABASE_URL` and the secret `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API keys: the *secret* / `service_role` key).
+4. **Actions** → **Sync Silae absences (France)** → **Run workflow** → *Test the connection only*. It logs in, counts the employees and their absences, and lists the **absence codes** Silae used since the takeover (December 2024), with totals, e.g. `CP (39×, 120 days), MAL (2×, 5 days)`.
+5. **Choose the codes that are holidays** by matching those totals with RFN's lists of absences by type (congés payés, RTT, congé sans solde; never sick leave): tell Claude, or add the variable `SILAE_ABSENCE_CODES`, e.g. `CP,RTT,CSS`. Until then the sync copies nothing and Admin → Holidays says so.
+6. **Employee list**, once the codes are set: **Admin → Holidays** → **Add or update employees** → choose *French employees (Silae numbers)* → paste one line per person: work email, full name, Silae number (e.g. `00001`). Their days off added by hand are removed: from then on they come from Silae.
 7. **Run workflow** → *Show what would change (write nothing)*, then *Sync for real*. From then on it runs every morning.
 
 Optional variables: `SILAE_DOSSIER` (another payroll file number than `PARADISECI`), `SILAE_EXCLUDE_CODES` (codes that never count), `SILAE_REQUESTS` = `off` (only approved absences), and `SILAE_API_URL` / `SILAE_TOKEN_URL` for Silae's test environment.
 
 | What you see | What to do |
 |---|---|
-| *Silae is not connected yet* (notice) | One of the three `SILAE_` secrets is missing (step 4). Fine until RFN has given access. |
+| *Silae is not connected yet* (notice) | One of the three `SILAE_` secrets is missing (step 3). Fine until RFN has given access. |
 | *invalid_client* | The ClientID or ClientSecret is wrong, or the ClientSecret expired (it lasts a year). Generate a new one in the portal and update `SILAE_CLIENT_SECRET`. |
 | *invalid_grant* | The ClientSecret probably expired: generate a new one. |
 | *invalidSubscriptionIdClientIdPair* | The subscription key doesn't belong to this API account, or the access configuration isn't active. |
 | *Silae answered 403* | Silae refused access to the payroll file: ask RFN to check the access configuration and its user's rights. |
-| *Nobody on the employee list has a Silae number yet* | Step 2. |
-| *Nothing is copied yet: which of Silae's absence codes are holidays isn't set* | Step 6. |
-| *Silae employees are not on the employee list* | Someone new in Silae: add them (step 2). Admin → Holidays → *Silae connection* shows their Silae numbers. |
+| *Nobody on the employee list has a Silae number yet* | Step 6. |
+| *Nothing is copied yet: which of Silae's absence codes are holidays isn't set* | Step 5. |
+| *Silae employees are not on the employee list* | Someone new in Silae: add them (step 6). Admin → Holidays → *Silae connection* shows their Silae numbers. |
 | *Silae refused payroll periods in the future* | The sync then reads up to this month only; holidays planned further ahead show once they're in this month's payroll. |
 
 ---
