@@ -54,10 +54,11 @@ let server
 let base
 let state
 
-function reset({ refuseFuture = false, badSecret = false } = {}) {
+function reset({ refuseFuture = false, badSecret = false, noV2 = false } = {}) {
   state = {
     refuseFuture,
     badSecret,
+    noV2,
     tokenRequests: [],
     silaeRequests: [],
     upserts: [],
@@ -106,7 +107,8 @@ before(async () => {
         return send(res, 401, { statusCode: 401, message: 'bad headers' })
       }
       if (url.pathname === '/payroll/v1/InfosSalaries/ListeSalaries') return send(res, 200, { listeSalariesInformations: SILAE_EMPLOYEES })
-      if (url.pathname === '/payroll/v1/Absences/SalarieAbsences') {
+      if (url.pathname === '/payroll/v1/Absences/SalarieAbsencesV2' && state.noV2) return send(res, 404, { statusCode: 404, message: 'Resource not found' })
+      if (url.pathname === '/payroll/v1/Absences/SalarieAbsences' || url.pathname === '/payroll/v1/Absences/SalarieAbsencesV2') {
         const q = json.requeteSalarieAbsences
         if (state.refuseFuture && q.periodeFin.slice(0, 7) > today.slice(0, 7)) return send(res, 400, { message: 'Période invalide' })
         const n = Number(q.matriculeSalarie)
@@ -193,8 +195,9 @@ test('--test logs in, reads the employees and their absences, and prints only co
     client_secret: SECRET,
     scope: 'https://silaecloudb2c.onmicrosoft.com/36658aca-9556-41b7-9e48-77e90b006f34/.default',
   })
-  const absences = state.silaeRequests.filter((r) => r.path.endsWith('/SalarieAbsences'))
+  const absences = state.silaeRequests.filter((r) => /\/SalarieAbsences(V2)?$/.test(r.path))
   assert.equal(absences.length, 6) // 3 employees × (approved + all)
+  assert.ok(absences.every((r) => r.path.endsWith('/SalarieAbsencesV2')))
   const first = absences[0].json
   assert.equal(first.numeroDossier, 'TESTDOSSIER')
   assert.equal(first.requeteSalarieAbsences.matriculeSalarie, '00001')
@@ -253,15 +256,24 @@ test('requests can be switched off', async () => {
   reset()
   await run([], { SILAE_ABSENCE_CODES: 'CP,RTT', SILAE_REQUESTS: 'off' })
   assert.ok(state.upserts.every((r) => r.status === 'approved'))
-  assert.ok(state.silaeRequests.filter((r) => r.path.endsWith('/SalarieAbsences')).every((r) => r.json.requeteSalarieAbsences.optionFiltrage === 0))
+  assert.ok(state.silaeRequests.filter((r) => /\/SalarieAbsences(V2)?$/.test(r.path)).every((r) => r.json.requeteSalarieAbsences.optionFiltrage === 0))
 })
 
 test('if Silae refuses future payroll periods, it asks again up to this month', async () => {
   reset({ refuseFuture: true })
   const { out } = await run(['--dry-run'], { SILAE_ABSENCE_CODES: 'CP,RTT' })
   assert.match(out, /Silae refused payroll periods in the future/)
-  const last = state.silaeRequests.filter((r) => r.path.endsWith('/SalarieAbsences')).at(-1)
+  const last = state.silaeRequests.filter((r) => /\/SalarieAbsences(V2)?$/.test(r.path)).at(-1)
   assert.equal(last.json.requeteSalarieAbsences.periodeFin.slice(0, 7), today.slice(0, 7))
+})
+
+test('without access to SalarieAbsencesV2, the first version is used', async () => {
+  reset({ noV2: true })
+  const { out } = await run(['--dry-run'], { SILAE_ABSENCE_CODES: 'CP,RTT' })
+  assert.match(out, /Would add or update 3 and remove 1\./)
+  const paths = state.silaeRequests.map((r) => r.path).filter((p) => p.includes('/Absences/'))
+  assert.equal(paths.filter((p) => p.endsWith('V2')).length, 1) // tried once, then remembered
+  assert.ok(paths.slice(1).every((p) => p.endsWith('/SalarieAbsences')))
 })
 
 test('a wrong secret fails clearly, without showing the secret', async () => {

@@ -1,6 +1,6 @@
 // Talks to the mySilae Paie REST API, as described in Silae's documentation
-// (silae-api.document360.io: "Authentification", "SalarieAbsences",
-// "ListeSalaries"):
+// (silae-api.document360.io: "Authentification", "SalarieAbsencesV2",
+// "SalarieAbsences", "ListeSalaries"):
 //
 //   * OAuth2 client credentials: POST the API account's ClientID and
 //     ClientSecret (form-encoded) to the token URL; the access token lasts
@@ -11,7 +11,11 @@
 //     RFN creates for us; it decides which payroll files we can read) and
 //     "dossiers" (the payroll file number).
 //   * We only read: /v1/InfosSalaries/ListeSalaries and
-//     /v1/Absences/SalarieAbsences.
+//     /v1/Absences/SalarieAbsencesV2 (like SalarieAbsences, and also says
+//     whether a half day is the morning or the afternoon). If V2 isn't
+//     available to our access, the first version is used.
+//   * Each absence comes with its code (codeAbsence). What a code means is
+//     set in Silae itself, per payroll office; the API has no list of them.
 //   * Silae updates its platform every night between 01:00 and 05:00, so
 //     don't call it then.
 
@@ -94,6 +98,7 @@ export function createClient({
   }
   const secrets = [clientSecret, subscriptionKey]
   let token = null // { value, expiresAt }
+  let useV2 = true
 
   async function request(url, init) {
     for (let attempt = 1; ; attempt++) {
@@ -175,7 +180,7 @@ export function createClient({
      * `toMonth` ('YYYY-MM'; Silae only looks at the month and the year).
      */
     async absences(matricule, fromMonth, toMonth, filter) {
-      const body = await post('/v1/Absences/SalarieAbsences', {
+      const payload = {
         requeteSalarieAbsences: {
           matriculeSalarie: matricule,
           periodeDebut: `${fromMonth}-01T00:00:00`,
@@ -183,7 +188,17 @@ export function createClient({
           optionFiltrage: filter,
         },
         numeroDossier: dossier,
-      })
+      }
+      let body
+      if (useV2) {
+        try {
+          body = await post('/v1/Absences/SalarieAbsencesV2', payload)
+        } catch (err) {
+          if (err?.status !== 404) throw err
+          useV2 = false // not offered to this access: the first version has the same data, without morning/afternoon
+        }
+      }
+      if (!useV2) body = await post('/v1/Absences/SalarieAbsences', payload)
       if (body === null || body === '') return []
       const list = body?.salarieAbsences
       if (!Array.isArray(list)) throw new Error('Silae sent absences in an unexpected format.')

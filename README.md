@@ -261,7 +261,7 @@ The French employees' payroll is in **Silae**, at the accountant RFN (payroll fi
 
 1. logs in with the API account's ClientID and ClientSecret (OAuth2, `payroll-api-auth.silae.fr`);
 2. reads Silae's employee list (`ListeSalaries`) to point out who's missing from ours;
-3. for everyone on the employee list with a **Silae number** (matricule), asks for their absences (`SalarieAbsences`) twice: the approved ones, and all of them. What's only in the second answer isn't approved yet and shows as *requested*;
+3. for everyone on the employee list with a **Silae number** (matricule), asks for their absences (`SalarieAbsencesV2`, which also says whether a half day is the morning or the afternoon) twice: the approved ones, and all of them. What's only in the second answer isn't approved yet and shows as *requested*;
 4. keeps only the absence codes that are holidays (sick leave stays out), leaves out weekends, counts 0.5 day as half a day, and stores periods (Friday + Monday becomes one period).
 
 Silae's terms don't allow connecting AI tools to its API, so the connection is plain code that runs only in GitHub Actions. Claude never gets the keys. The repository is public: the log only shows counts and absence codes. Silae updates its platform between 01:00 and 05:00, so the sync runs at 05:17 UTC (06:17 in winter, 07:17 in summer).

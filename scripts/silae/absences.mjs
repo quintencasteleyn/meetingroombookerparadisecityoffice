@@ -5,6 +5,8 @@
 //     "codeAbsence": "…", "dureeEnJoursSiJourUnique": 0.5, "dureeEnHeuresSiJourUnique": 3.5,
 //     "commentaire": "…", "absenceRectificative": false, … }
 // The durations are only given for a single day: 0.5 day = half a day off.
+// SalarieAbsencesV2 also says which half: "absencesDemiJournee" 1 = morning,
+// 2 = afternoon (0 or missing: not said).
 // Silae has no status field: the sync asks twice, once for the approved
 // absences ("validées") and once for all of them, and what's only in the
 // second answer is still waiting for approval.
@@ -116,8 +118,14 @@ export function codeStatsSummary(stats) {
   )
 }
 
+/** 'am' / 'pm' when Silae says which half of the day, else 'half'. */
+function whichHalf(absence) {
+  const v = Number(absence?.absencesDemiJournee)
+  return v === 1 ? 'am' : v === 2 ? 'pm' : 'half'
+}
+
 /**
- * One employee's days off: [{ date, part: 'full' | 'half', status: 'approved' | 'requested' }],
+ * One employee's days off: [{ date, part: 'full' | 'am' | 'pm' | 'half', status: 'approved' | 'requested' }],
  * one per day (and per status). Weekends are left out.
  *
  *   approved   Silae's answer with FILTER.APPROVED
@@ -146,6 +154,7 @@ export function daysOff({ approved, all = null }, { include = [], exclude = [] }
 
   const codes = new Map()
   const totals = new Map() // date|status → part of the day
+  const halves = new Map() // date|status → which halves ('am', 'pm', 'half') were seen
   let skipped = 0
   for (const { absence, status } of items) {
     const start = silaeDay(absence?.dateDebutAbsence)
@@ -163,6 +172,7 @@ export function daysOff({ approved, all = null }, { include = [], exclude = [] }
       if (!isWeekday(d)) continue
       const key = `${d}|${status}`
       totals.set(key, (totals.get(key) ?? 0) + part)
+      if (part === 0.5) halves.set(key, new Set([...(halves.get(key) ?? []), whichHalf(absence)]))
     }
   }
 
@@ -172,7 +182,8 @@ export function daysOff({ approved, all = null }, { include = [], exclude = [] }
     const [date, status] = key.split('|')
     // A day that's approved in full needs no request on top.
     if (status === 'requested' && (totals.get(`${date}|approved`) ?? 0) >= 1) continue
-    entries.push({ date, part: total >= 1 ? 'full' : 'half', status })
+    const seen = [...(halves.get(key) ?? [])]
+    entries.push({ date, part: total >= 1 ? 'full' : seen.length === 1 ? seen[0] : 'half', status })
   }
   entries.sort((a, b) => a.date.localeCompare(b.date) || a.status.localeCompare(b.status))
   return { entries, codes, skipped }

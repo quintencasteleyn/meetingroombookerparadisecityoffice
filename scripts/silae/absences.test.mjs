@@ -26,6 +26,25 @@ test('silaeDay reads plain dates as they are and zoned ones in French time', () 
   assert.equal(silaeDay(null), null)
 })
 
+test('V2 says which half: morning and afternoon are kept, a morning plus an afternoon is a full day', () => {
+  const { entries } = daysOff(
+    {
+      approved: [
+        absence('2026-03-02', '2026-03-02', 'CP', { dureeEnJoursSiJourUnique: 0.5, absencesDemiJournee: 1 }),
+        absence('2026-03-03', '2026-03-03', 'RTT', { dureeEnJoursSiJourUnique: 0.5, absencesDemiJournee: 2 }),
+        absence('2026-03-04', '2026-03-04', 'CP', { dureeEnJoursSiJourUnique: 0.5, absencesDemiJournee: 0 }),
+        absence('2026-03-05', '2026-03-05', 'CP', { dureeEnJoursSiJourUnique: 0.5, absencesDemiJournee: 1 }),
+        absence('2026-03-05', '2026-03-05', 'RTT', { dureeEnJoursSiJourUnique: 0.5, absencesDemiJournee: 2 }),
+      ],
+      all: null,
+    },
+    holidays,
+  )
+  assert.deepEqual(entries.map((e) => `${e.date} ${e.part}`), ['2026-03-02 am', '2026-03-03 pm', '2026-03-04 half', '2026-03-05 full'])
+  const rows = toRows(mergeDays(entries.map((e) => ({ email: 'a@x.fr', ...e }))), '2026-01-01', '2026-12-31')
+  assert.deepEqual(rows.map((r) => `${r.start_date} ${r.day_part}`), ['2026-03-02 am', '2026-03-03 pm', '2026-03-04 half', '2026-03-05 full'])
+})
+
 test('a period of holiday becomes its weekdays, and joins back into one period', () => {
   // Thu 8 – Sun 25 Oct 2026, like "Congés payés pris 081026-251026"
   const { entries } = daysOff({ approved: [absence('2026-10-08', '2026-10-25', 'CP')], all: null }, holidays)
