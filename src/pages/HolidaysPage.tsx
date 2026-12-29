@@ -16,7 +16,11 @@ import {
   addDays,
   isWorkingDay,
   mondayOf,
+  PAYROLL_NAME,
+  payrollOf,
+  personAddsOwn,
   specialDaysByDay,
+  typeFromSource,
   useAbsences,
   usePeople,
   useSpecialDays,
@@ -111,9 +115,11 @@ export default function HolidaysPage() {
   useEffect(() => setPractice([]), [viewAs])
   const people = useMemo(() => {
     if (!viewAs || !profile) return everyone
-    const self = { email: me, full_name: profile.full_name, work_type: viewAs, has_account: true }
+    // As a full-time employee their days off come from Sodiwe; in the other groups they add their own.
+    const from_payroll = viewAs === 'employee' ? ('sodiwe' as const) : null
+    const self = { email: me, full_name: profile.full_name, work_type: viewAs, has_account: true, from_payroll }
     return everyone.some((p) => p.email === me)
-      ? everyone.map((p) => (p.email === me ? { ...p, work_type: viewAs } : p))
+      ? everyone.map((p) => (p.email === me ? { ...p, work_type: viewAs, from_payroll } : p))
       : [...everyone, self]
   }, [everyone, viewAs, profile, me])
   const byEmail = useMemo(() => new Map(people.map((p) => [p.email, p])), [people])
@@ -128,16 +134,18 @@ export default function HolidaysPage() {
     [practising, stored, practice, me, loadFrom, loadTo],
   )
   const personOf = useCallback((email: string) => byEmail.get(email), [byEmail])
-  // Days off are added by hand by everyone except full-time employees (whose days
-  // off come from Sodiwe only): by themselves, or by an admin for them.
-  const canAddOwn = addsOwnDaysOff(profile?.work_type)
-  const selfReporters = useMemo(() => people.filter((p) => addsOwnDaysOff(p.work_type)), [people])
+  // Days off are added by hand by everyone except those whose days off come from
+  // payroll (Sodiwe for full-time employees, Silae for the French team on the
+  // employee list): by themselves, or by an admin for them.
+  const myPayroll = payrollOf(byEmail.get(me) ?? profile)
+  const canAddOwn = addsOwnDaysOff(profile?.work_type) && !myPayroll
+  const selfReporters = useMemo(() => people.filter((p) => personAddsOwn(p)), [people])
   const canAddForOthers = isAdmin && selfReporters.length > 0
   const canChange = useCallback(
     (a: Absence) =>
       (!practising || a.id.startsWith(PRACTICE)) &&
       a.source === 'manual' &&
-      addsOwnDaysOff(byEmail.get(a.person_email)?.work_type) &&
+      personAddsOwn(byEmail.get(a.person_email)) &&
       (isAdmin || (a.person_email === me && canAddOwn)),
     [practising, isAdmin, me, canAddOwn, byEmail],
   )
@@ -146,7 +154,7 @@ export default function HolidaysPage() {
     () =>
       absences.filter((a) => {
         if (filter === 'all') return true
-        const type = byEmail.get(a.person_email)?.work_type ?? (a.source === 'sodeco' ? 'employee' : null)
+        const type = byEmail.get(a.person_email)?.work_type ?? typeFromSource(a.source)
         return type === filter
       }),
     [absences, filter, byEmail],
@@ -206,11 +214,15 @@ export default function HolidaysPage() {
   )
 
   const dayList = byDay.get(selected) ?? []
-  const isEmployee = profile?.work_type === 'employee'
-  const myNote = isEmployee ? 'Your days off come from Sodiwe. To change them, change them in Sodiwe.' : null
+  const myNote =
+    myPayroll === 'silae'
+      ? 'Your days off come from Silae, the French payroll. To change them, ask for the change there, as usual.'
+      : myPayroll === 'sodiwe'
+        ? 'Your days off come from Sodiwe. To change them, change them in Sodiwe.'
+        : null
 
   // Clicking a day shows who is off. From today on, it also starts adding days off on that day
-  // (or changes yours, if you're already off), and reminds full-time employees to use Sodiwe.
+  // (or changes yours, if you're already off), and reminds others to use Sodiwe or Silae.
   const pickDay = useCallback(
     (day: string) => {
       setSelected(day)
@@ -221,11 +233,11 @@ export default function HolidaysPage() {
         )
         setNewFrom(day)
         setEditing(mineThatDay ?? 'new')
-      } else if (isEmployee && hideSodiweHint !== '1') {
+      } else if (myPayroll && hideSodiweHint !== '1') {
         setSodiweHint(true)
       }
     },
-    [today, canAddOwn, absences, me, canChange, isEmployee, hideSodiweHint],
+    [today, canAddOwn, absences, me, canChange, myPayroll, hideSodiweHint],
   )
 
   async function remove() {
@@ -301,9 +313,9 @@ export default function HolidaysPage() {
           <option value="freelancer">Freelancers and other</option>
           <option value="france_austria">French and Austrian team</option>
         </select>
-        {isEmployee && (
+        {myPayroll && (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted">
-            <RefreshCw className="size-3.5" /> Your days off come from Sodiwe
+            <RefreshCw className="size-3.5" /> Your days off come from {PAYROLL_NAME[myPayroll]}
           </span>
         )}
         {(canAddOwn || canAddForOthers) && (
@@ -329,7 +341,8 @@ export default function HolidaysPage() {
           <span className="chip chip-freelancer rounded px-1.5 py-px font-medium">Freelancer or other</span> added in the app
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="chip chip-team rounded px-1.5 py-px font-medium">French/Austrian team</span> added in the app
+          <span className="chip chip-team rounded px-1.5 py-px font-medium">French/Austrian team</span> from Silae or added
+          in the app
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="chip chip-employee chip-me rounded px-1.5 py-px font-medium">You</span> solid = your days
@@ -394,11 +407,11 @@ export default function HolidaysPage() {
         />
       )}
 
-      {sodiweHint && (
+      {sodiweHint && myPayroll && (
         <Dialog
           open
           onClose={() => setSodiweHint(false)}
-          title="Request your holiday in Sodiwe"
+          title={`Request your holiday in ${PAYROLL_NAME[myPayroll]}`}
           width="max-w-md"
           footer={
             <Button variant="primary" onClick={() => setSodiweHint(false)}>
@@ -406,10 +419,18 @@ export default function HolidaysPage() {
             </Button>
           }
         >
-          <p className="text-sm">
-            As a full-time employee, your days off come from Sodiwe. Request your holiday there, as usual. Once it's
-            approved, it shows up here by itself: the planner copies from Sodiwe every day at 11:00.
-          </p>
+          {myPayroll === 'silae' ? (
+            <p className="text-sm">
+              Your days off come from Silae, the French payroll. Request your holiday as usual. Once it's in Silae, it
+              shows up here by itself: the planner copies from Silae every morning. Until it's approved, it shows as
+              requested.
+            </p>
+          ) : (
+            <p className="text-sm">
+              As a full-time employee, your days off come from Sodiwe. Request your holiday there, as usual. Once it's
+              approved, it shows up here by itself: the planner copies from Sodiwe every day at 11:00.
+            </p>
+          )}
           {canAddForOthers && (
             <p className="mt-3 text-sm text-muted">
               To add days off for a freelancer or the French and Austrian team, use “Add days off for a colleague”.

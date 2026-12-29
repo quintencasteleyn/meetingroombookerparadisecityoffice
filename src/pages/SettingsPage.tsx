@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { friendlyError, supabase } from '../lib/supabase'
 import { DEFAULT_THEME, PRESETS, applyTheme, readableOn, resolveTheme, type ThemeSettings } from '../lib/theme'
-import { useAdmins } from '../lib/holidays'
+import { PAYROLL_NAME, payrollOf, useAdmins, usePeople } from '../lib/holidays'
 import { WORK_TYPE_LABEL } from '../components/WorkTypeChoice'
 
 function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
@@ -213,7 +213,9 @@ export default function SettingsPage() {
 function WorkStatusCard() {
   const { profile } = useAuth()
   const admins = useAdmins()
+  const { byEmail } = usePeople()
   const status = profile?.work_type
+  const payroll = payrollOf(profile ? (byEmail.get(profile.email) ?? profile) : null)
   return (
     <Card title="Your group" subtitle="Decides where your days off in the holiday planner come from.">
       <p className="text-sm">
@@ -223,8 +225,8 @@ function WorkStatusCard() {
         </span>
       </p>
       <p className="mt-3 text-sm text-muted">
-        {status === 'employee'
-          ? 'Your days off come in automatically from Sodiwe.'
+        {payroll
+          ? `Your days off come in automatically from ${PAYROLL_NAME[payroll]}.`
           : status
             ? 'You add your own days off in the holiday planner.'
             : ''}{' '}

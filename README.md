@@ -63,11 +63,12 @@ One place for the Paradise City office: **book the meeting rooms** and see **who
 
 If the room booker is already live, you only need these steps. Each one is explained in full further down.
 
-1. **Database:** run [`20261016000000_holiday_planner.sql`](supabase/migrations/20261016000000_holiday_planner.sql), [`20261026000000_days_off_freelancers_only.sql`](supabase/migrations/20261026000000_days_off_freelancers_only.sql) and [`20261117000000_three_groups.sql`](supabase/migrations/20261117000000_three_groups.sql) and [`20261204000000_special_days.sql`](supabase/migrations/20261204000000_special_days.sql), [`20261208000000_paradies_garten_domain.sql`](supabase/migrations/20261208000000_paradies_garten_domain.sql) and [`20261208000100_festivals_2027.sql`](supabase/migrations/20261208000100_festivals_2027.sql) from `supabase/migrations/`, in that order, in the Supabase SQL Editor ([step 2](#2-create-the-database)). Running one of these a second time is harmless.
+1. **Database:** run [`20261016000000_holiday_planner.sql`](supabase/migrations/20261016000000_holiday_planner.sql), [`20261026000000_days_off_freelancers_only.sql`](supabase/migrations/20261026000000_days_off_freelancers_only.sql) and [`20261117000000_three_groups.sql`](supabase/migrations/20261117000000_three_groups.sql) and [`20261204000000_special_days.sql`](supabase/migrations/20261204000000_special_days.sql), [`20261208000000_paradies_garten_domain.sql`](supabase/migrations/20261208000000_paradies_garten_domain.sql) and [`20261208000100_festivals_2027.sql`](supabase/migrations/20261208000100_festivals_2027.sql) and [`20261229000000_silae_france.sql`](supabase/migrations/20261229000000_silae_france.sql) from `supabase/migrations/`, in that order, in the Supabase SQL Editor ([step 2](#2-create-the-database)). Running one of these a second time is harmless.
 2. **Code:** merge this branch into `main`. GitHub then publishes the new website and deploys the new `holiday-digest` function by itself. Check that both **Deploy website** and **Deploy Supabase functions** turn green in the **Actions** tab. If the functions one didn't run, start it with **Run workflow** ([step 5](#5-deploy-the-email-and-admin-functions)).
 3. **Weekly email:** create the `CRON_SECRET` and add it to both Supabase and GitHub ([step 9](#9-the-weekly-holiday-email)).
 4. **Employee list:** paste the full-time employees into **Admin → Holidays** ([step 10](#10-fill-in-the-employee-list)).
 5. **Sodiwe:** when Sodiwe has sent the certificate, connect it ([step 11](#11-connect-sodiwe)). Until then the planner only shows the days off people add themselves.
+6. **Silae (French team):** when RFN has given API access, connect it ([step 12](#12-connect-silae-france)).
 
 Everyone who already has an account is asked which group they're in the next time they sign in. People on the employee list are set to full-time automatically.
 
@@ -173,7 +174,7 @@ Who gets it: by default **everyone** (all accounts plus everyone on the employee
 The employee list says who the full-time employees are, and which Sodiwe number belongs to which email address.
 
 1. Make a list in Excel with three columns: **work email**, **full name**, **Sodiwe worker number** (in Prisma: the *personeelsnummer* / worker number).
-2. In the app: **Admin → Holidays** → *Full-time employees* → **Add or update employees**.
+2. In the app: **Admin → Holidays** → *Employee list* → **Add or update employees** (and, once the Silae database update has run, choose *Full-time employees in Belgium*).
 3. Select the three columns in Excel, copy, and paste them into the box. Typing them works too, one person per line: `sofie@paradisecity.be, Sofie Vermeulen, 1002`.
 4. Click **Save**. Running it again with the same email updates that person.
 
@@ -182,7 +183,7 @@ Everyone on the list:
 - is a full-time employee automatically (also when they sign up later);
 - gets their days off from Sodiwe, matched on the worker number.
 
-Only Paradise City's full-time employees (the people in Sodiwe) go on this list. Freelancers and the French and Austrian team create an account and choose their group. If a full-time employee's email on the list is wrong, that's fine: when they pick their name at first sign-in, the list takes over the address of their account.
+Only Paradise City's full-time employees (the people in Sodiwe) and the French employees in Silae ([step 12](#12-connect-silae-france)) go on this list. Freelancers and the Austrian team create an account and choose their group. If a full-time employee's email on the list is wrong, that's fine: when they pick their name at first sign-in, the list takes over the address of their account.
 
 ### 11. Connect Sodiwe
 
@@ -254,6 +255,46 @@ If it stops with a red line *The setup stopped: …*, send that line to Claude a
 | *… skipped because of their absence code* | Sodiwe used a code that isn't in `HOLIDAY_CODES`. If it should show, tell Claude the code (*Absence codes found* lists them). |
 | The setup or the task can't run scripts (*execution policy*) | The computer's administrator blocks PowerShell scripts. Ask them to allow it for this task, or use another computer. |
 
+### 12. Connect Silae (France)
+
+The French employees' payroll is in **Silae**, at the accountant RFN (payroll file `PARADISECI`). Their days off come from the mySilae Paie REST API ([documentation](https://silae-api.document360.io/docs/salarieabsences)). We only *read* from it. The sync (`scripts/silae-sync.mjs`, run by GitHub every morning: **Sync Silae absences (France)**):
+
+1. logs in with the API account's ClientID and ClientSecret (OAuth2, `payroll-api-auth.silae.fr`);
+2. reads Silae's employee list (`ListeSalaries`) to point out who's missing from ours;
+3. for everyone on the employee list with a **Silae number** (matricule), asks for their absences (`SalarieAbsences`) twice: the approved ones, and all of them. What's only in the second answer isn't approved yet and shows as *requested*;
+4. keeps only the absence codes that are holidays (sick leave stays out), leaves out weekends, counts 0.5 day as half a day, and stores periods (Friday + Monday becomes one period).
+
+Silae's terms don't allow connecting AI tools to its API, so the connection is plain code that runs only in GitHub Actions. Claude never gets the keys. The repository is public: the log only shows counts and absence codes. Silae updates its platform between 01:00 and 05:00, so the sync runs at 05:17 UTC (06:17 in winter, 07:17 in summer).
+
+**What RFN arranges with Silae** (their *Modèle 2: Partenaire – client final* API account; RFN is billed by Silae, per payslip in the file):
+
+- an **API account** for Paradise City. Silae then invites the email address you give RFN to the [Silae API portal](https://api-portal.silae.fr);
+- an **API access configuration** on the file `PARADISECI`, with a Silae user that can only read (a *contact dédié API*).
+
+**Then you (about 15 minutes):**
+
+1. Run the database update [`20261229000000_silae_france.sql`](supabase/migrations/20261229000000_silae_france.sql) in the Supabase SQL Editor (as in [step 2](#2-create-the-database)).
+2. **Employee list:** **Admin → Holidays** → **Add or update employees** → choose *French employees (Silae numbers)* → paste one line per person: work email, full name, Silae number (e.g. `00001`). Their days off added by hand are removed: from then on they come from Silae.
+3. In the Silae API portal: copy the **ClientID**, generate a **ClientSecret** (it's shown only once; it expires after a year) and the **subscription key** of the access configuration, and check that the configuration is **active**.
+4. GitHub → this repository → **Settings** → **Secrets and variables** → **Actions** → **Secrets** → **New repository secret**, three times: `SILAE_CLIENT_ID`, `SILAE_CLIENT_SECRET`, `SILAE_SUBSCRIPTION_KEY`. The sync also needs the variable `SUPABASE_URL` and the secret `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API keys: the *secret* / `service_role` key).
+5. **Actions** → **Sync Silae absences (France)** → **Run workflow** → *Test the connection only*. It logs in, counts the employees and their absences, and lists the **absence codes** Silae uses, e.g. `CP (12×), MAL (2×), RTT (9×)`.
+6. **Choose the codes that are holidays** (congés payés, RTT, unpaid leave…, never sick leave): tell Claude, or add the variable `SILAE_ABSENCE_CODES`, e.g. `CP,RTT,CSS`. Until then the sync copies nothing and Admin → Holidays says so.
+7. **Run workflow** → *Show what would change (write nothing)*, then *Sync for real*. From then on it runs every morning.
+
+Optional variables: `SILAE_DOSSIER` (another payroll file number than `PARADISECI`), `SILAE_EXCLUDE_CODES` (codes that never count), `SILAE_REQUESTS` = `off` (only approved absences), and `SILAE_API_URL` / `SILAE_TOKEN_URL` for Silae's test environment.
+
+| What you see | What to do |
+|---|---|
+| *Silae is not connected yet* (notice) | One of the three `SILAE_` secrets is missing (step 4). Fine until RFN has given access. |
+| *invalid_client* | The ClientID or ClientSecret is wrong, or the ClientSecret expired (it lasts a year). Generate a new one in the portal and update `SILAE_CLIENT_SECRET`. |
+| *invalid_grant* | The ClientSecret probably expired: generate a new one. |
+| *invalidSubscriptionIdClientIdPair* | The subscription key doesn't belong to this API account, or the access configuration isn't active. |
+| *Silae answered 403* | Silae refused access to the payroll file: ask RFN to check the access configuration and its user's rights. |
+| *Nobody on the employee list has a Silae number yet* | Step 2. |
+| *Nothing is copied yet: which of Silae's absence codes are holidays isn't set* | Step 6. |
+| *Silae employees are not on the employee list* | Someone new in Silae: add them (step 2). Admin → Holidays → *Silae connection* shows their Silae numbers. |
+| *Silae refused payroll periods in the future* | The sync then reads up to this month only; holidays planned further ahead show once they're in this month's payroll. |
+
 ---
 
 ## Rules at a glance
@@ -261,7 +302,7 @@ If it stops with a red line *The setup stopped: …*, send that line to Claude a
 | Rule | Value |
 |---|---|
 | Who can sign up | Only `@paradisecity.be`, `@touquetmusicbeach.com` and `@paradiesgartenfestival.at` addresses |
-| Group | Chosen at sign-up (or first sign-in); after that only an admin changes it. On the employee list = full-time employee |
+| Group | Chosen at sign-up (or first sign-in); after that only an admin changes it. On the employee list = full-time employee, or French team with a Silae number |
 | Opening hours | 07:00–20:00, Monday to Friday (Brussels time) |
 | Booking length | 15 minutes up to the full day, in 15-minute steps |
 | How far ahead | 3 months for rooms; 2 years for days off |
@@ -269,7 +310,7 @@ If it stops with a red line *The setup stopped: …*, send that line to Claude a
 | Taken slot | Join the waiting list; first come, first served when it frees up |
 | Recurring bookings | Weekdays, weekly, every 2 weeks, monthly (max 3 months) |
 | Changing bookings | Owners change or cancel their own; admins change, cancel or overrule all |
-| Days off | Freelancers and other, and the French and Austrian team, add and change their own, and admins can do it for them; full-time employees' days off only come from Sodiwe |
+| Days off | Freelancers and other, and the French and Austrian team, add and change their own, and admins can do it for them; full-time employees' days off only come from Sodiwe, and those of French employees on the employee list only from Silae |
 | Weekly email | Friday afternoons (14:00–15:00), about next week plus the 4 weeks after; once per week. Schedule currently off |
 | Colours | Personal per account |
 
@@ -281,7 +322,8 @@ If it stops with a red line *The setup stopped: …*, send that line to Claude a
 | Room names, capacity, colours | In the app: **Admin → Rooms** (when the rooms are on) |
 | Admins | In the app: **Admin → Users → Make admin** |
 | Someone's work status | In the app: **Admin → Users** (dropdown). People on the employee list are always full-time |
-| Full-time employees and their Sodiwe numbers | In the app: **Admin → Holidays** |
+| The employee list: Sodiwe numbers (Belgium) and Silae numbers (France) | In the app: **Admin → Holidays** |
+| Which Silae absence codes are holidays | `HOLIDAY_CODES` in `scripts/silae-sync.mjs`, or the GitHub variable `SILAE_ABSENCE_CODES` |
 | Weekly email on/off, recipients | In the app: **Admin → Holidays** |
 | Weekly email schedule on/off, day and time | `schedule` / `cron` in `.github/workflows/weekly-holiday-email.yml` (in UTC; currently off) |
 | Number of weeks in the weekly email | `EXTRA_WEEKS` in `supabase/functions/_shared/digest.ts` |
@@ -312,7 +354,7 @@ Changes to the SQL go in a **new** file in `supabase/migrations/`, which you run
 | **Sync Sodiwe absences** says *not connected yet* | The secret `SODIWE_CERT_PFX_BASE64` is missing (step 11). This is fine until Sodiwe has sent the certificate. |
 | Sync says *mac verify failure* | Wrong certificate password, or the base64 text isn't the whole file (step 11). |
 | Sync says *Sodiwe numbers not on the employee list* | Those people are missing in **Admin → Holidays** or have another number there. |
-| Someone can't add days off | Full-time employees' days off come from Sodiwe only. Check their group in **Admin → Users**. |
+| Someone can't add days off | Full-time employees' days off come from Sodiwe only, and those of French employees on the employee list from Silae only. Check their group in **Admin → Users** and the employee list in **Admin → Holidays**. |
 | *Not linked to the employee list* in Admin → Users | A full-time employee whose account doesn't match an entry on the employee list. Fix their email in **Admin → Holidays** (paste their line again with the right email). |
 
 ## Developing locally
@@ -323,7 +365,7 @@ npm install
 npm run dev
 ```
 
-`npm run build` type-checks and builds the site. Every pull request runs the same check on GitHub.
+`npm run build` type-checks and builds the site; `npm test` runs the Silae sync's tests (against a fake Silae and a fake Supabase). Every pull request runs both on GitHub.
 
 To try the Sodiwe sync with a saved answer from Sodiwe (writes nothing with `--dry-run`):
 

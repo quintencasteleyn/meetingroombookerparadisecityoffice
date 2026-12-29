@@ -108,7 +108,7 @@ export default function AbsenceDialog({
           these days. Weekends and public holidays don't count.
         </p>
         {people && !existing && (
-          <Field label="Who" hint="Full-time employees' days off come from Sodiwe, so they aren't in this list.">
+          <Field label="Who" hint="Days off from Sodiwe (full-time employees) or Silae (the French team on the employee list) aren't added here, so those colleagues aren't in this list.">
             {(id) => (
               <select id={id} className={inputClass} value={person} onChange={(e) => setPerson(e.target.value)}>
                 {people.map((p) => (

@@ -4,8 +4,10 @@
 
 /** 'half' = half a day when Sodiwe doesn't say whether it's the morning or the afternoon. */
 export type DayPart = 'full' | 'am' | 'pm' | 'half'
-/** employee = full-time (days off from Sodiwe); the other two add their own. */
+/** employee = full-time (days off from Sodiwe); the other two add their own (the French team on the employee list: from Silae). */
 export type WorkType = 'employee' | 'freelancer' | 'france_austria'
+/** Where someone's days off come from when they don't add their own: Belgian or French payroll. */
+export type Payroll = 'sodiwe' | 'silae'
 
 export interface Absence {
   id: string
@@ -14,7 +16,7 @@ export interface Absence {
   end_date: string
   day_part: DayPart
   status: 'approved' | 'requested'
-  source: 'manual' | 'sodeco'
+  source: 'manual' | 'sodeco' | 'silae'
 }
 
 /** A company day or period an admin marks, e.g. the festival or the group ski trip. */
@@ -31,6 +33,8 @@ export interface Person {
   full_name: string
   work_type: WorkType | null
   has_account: boolean
+  /** On the employee list: their days off come from this payroll. Missing until the Silae database update has run. */
+  from_payroll?: Payroll | null
 }
 
 // ---------------------------------------------------------------------

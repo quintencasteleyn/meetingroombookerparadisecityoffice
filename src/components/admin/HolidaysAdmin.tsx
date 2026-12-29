@@ -33,7 +33,14 @@ interface StaffRow {
   full_name: string
   sodeco_worker_id: string | null
   sodeco_employer: string | null
+  /** French employees: their number in Silae. Missing until the Silae database update has run. */
+  silae_matricule?: string | null
   active: boolean
+}
+
+/** Has the Silae database update (20261229000000_silae_france.sql) run? Its settings columns are there. */
+function silaeReady(settings: AppSettings): boolean {
+  return 'silae_last_sync_at' in settings
 }
 
 function Card({
@@ -118,8 +125,9 @@ export default function HolidaysAdmin() {
     <div className="space-y-5">
       <WeeklyEmailCard settings={settings} reload={reload} />
       <SpecialDaysCard />
-      <EmployeeListCard />
+      <EmployeeListCard settings={settings} />
       <SodiweCard settings={settings} />
+      <SilaeCard settings={settings} />
     </div>
   )
 }
@@ -553,10 +561,13 @@ function WeeklyEmailCard({ settings, reload }: { settings: AppSettings; reload: 
 interface ParsedLine {
   email: string
   full_name: string
-  sodeco_worker_id: string | null
+  /** The Sodiwe number (Belgium) or the Silae number (France), depending on the chosen payroll. */
+  number: string | null
 }
 
-/** One employee per line: email, name, Sodiwe number (comma, semicolon or tab; pasted from Excel works). */
+type Payroll = 'sodiwe' | 'silae'
+
+/** One employee per line: email, name, payroll number (comma, semicolon or tab; pasted from Excel works). */
 function parseEmployees(text: string): { rows: ParsedLine[]; errors: string[] } {
   const rows: ParsedLine[] = []
   const errors: string[] = []
@@ -574,24 +585,27 @@ function parseEmployees(text: string): { rows: ParsedLine[]; errors: string[] } 
     const number = others.find((c) => /^[0-9A-Za-z-]{1,40}$/.test(c) && /\d/.test(c)) ?? null
     const name = others.filter((c) => c && c !== number).join(' ').replace(/\s+/g, ' ').trim()
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errors.push(`Line ${i + 1}: “${email}” is not a valid email address`)
-    else rows.push({ email, full_name: name || email.split('@')[0], sodeco_worker_id: number })
+    else rows.push({ email, full_name: name || email.split('@')[0], number })
   })
   return { rows, errors }
 }
 
-function EmployeeListCard() {
+function EmployeeListCard({ settings }: { settings: AppSettings }) {
   const toast = useToast()
+  const withSilae = silaeReady(settings)
   const [staff, setStaff] = useState<StaffRow[] | null>(null)
   const [accounts, setAccounts] = useState<Set<string>>(new Set())
   const [query, setQuery] = useState('')
   const [adding, setAdding] = useState(false)
+  const [payroll, setPayroll] = useState<Payroll>('sodiwe')
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
   const [removing, setRemoving] = useState<StaffRow | null>(null)
 
   const load = useCallback(async () => {
     const [{ data, error }, { data: profiles }] = await Promise.all([
-      supabase.from('staff').select('email, full_name, sodeco_worker_id, sodeco_employer, active').order('full_name'),
+      // '*': the Silae number is only there once its database update has run.
+      supabase.from('staff').select('*').order('full_name'),
       supabase.from('profiles').select('email'),
     ])
     if (error) toast(friendlyError(error), 'error')
@@ -607,16 +621,31 @@ function EmployeeListCard() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     return (staff ?? []).filter(
-      (s) => !q || s.full_name.toLowerCase().includes(q) || s.email.includes(q) || s.sodeco_worker_id?.includes(q),
+      (s) =>
+        !q ||
+        s.full_name.toLowerCase().includes(q) ||
+        s.email.includes(q) ||
+        s.sodeco_worker_id?.includes(q) ||
+        s.silae_matricule?.toLowerCase().includes(q),
     )
   }, [staff, query])
 
   async function save() {
     if (parsed.rows.length === 0) return
     setSaving(true)
-    const { error } = await supabase
-      .from('staff')
-      .upsert(parsed.rows.map((r) => ({ ...r, active: true })), { onConflict: 'email' })
+    // Someone has one payroll: a Silae number replaces a Sodiwe number and the other way round.
+    const rows = parsed.rows.map((r) =>
+      payroll === 'silae'
+        ? { email: r.email, full_name: r.full_name, silae_matricule: r.number, sodeco_worker_id: null, active: true }
+        : {
+            email: r.email,
+            full_name: r.full_name,
+            sodeco_worker_id: r.number,
+            ...(withSilae ? { silae_matricule: null } : {}),
+            active: true,
+          },
+    )
+    const { error } = await supabase.from('staff').upsert(rows, { onConflict: 'email' })
     setSaving(false)
     if (error) return toast(friendlyError(error), 'error')
     toast(`${parsed.rows.length} ${parsed.rows.length === 1 ? 'employee' : 'employees'} saved.`)
@@ -634,13 +663,17 @@ function EmployeeListCard() {
     await load()
   }
 
-  const missingNumbers = (staff ?? []).filter((s) => !s.sodeco_worker_id).length
+  const missingNumbers = (staff ?? []).filter((s) => !s.sodeco_worker_id && !s.silae_matricule).length
 
   return (
     <Card
-      title={`Full-time employees${staff ? ` (${staff.length})` : ''}`}
+      title={`Employee list${staff ? ` (${staff.length})` : ''}`}
       icon={<Upload className="size-4" />}
-      subtitle="Everyone on this list is a full-time employee: they show up in the planner, also without an account, and their days off come from Sodiwe."
+      subtitle={
+        withSilae
+          ? 'Everyone on this list shows up in the planner, also without an account, and their days off come from payroll: full-time employees of Paradise City from Sodiwe, French employees (with a Silae number) from Silae. They don\'t add days off by hand.'
+          : 'Everyone on this list is a full-time employee: they show up in the planner, also without an account, and their days off come from Sodiwe.'
+      }
       actions={
         <Button size="sm" variant="primary" icon={<Upload className="size-4" />} onClick={() => setAdding(true)}>
           Add or update employees
@@ -659,8 +692,8 @@ function EmployeeListCard() {
           {missingNumbers > 0 && (
             <div className="mb-3">
               <Alert tone="warning">
-                {missingNumbers} {missingNumbers === 1 ? 'employee has' : 'employees have'} no Sodiwe number yet. Their
-                days off can't be matched until you add it.
+                {missingNumbers} {missingNumbers === 1 ? 'employee has' : 'employees have'} no{' '}
+                {withSilae ? 'Sodiwe or Silae' : 'Sodiwe'} number yet. Their days off can't be matched until you add it.
               </Alert>
             </div>
           )}
@@ -679,7 +712,7 @@ function EmployeeListCard() {
                 <tr className="text-left text-[11px] uppercase tracking-wide text-muted">
                   <th className="px-3 py-2 font-semibold">Name</th>
                   <th className="px-3 py-2 font-semibold">Email</th>
-                  <th className="px-3 py-2 font-semibold">Sodiwe no.</th>
+                  <th className="px-3 py-2 font-semibold">{withSilae ? 'Payroll no.' : 'Sodiwe no.'}</th>
                   <th className="px-3 py-2 font-semibold">Account</th>
                   <th className="px-3 py-2" />
                 </tr>
@@ -690,7 +723,17 @@ function EmployeeListCard() {
                     <td className="px-3 py-2 font-medium">{s.full_name}</td>
                     <td className="px-3 py-2 text-muted">{s.email}</td>
                     <td className="px-3 py-2 tabular-nums">
-                      {s.sodeco_worker_id ?? <span className="text-amber-600">missing</span>}
+                      {s.silae_matricule ? (
+                        <>
+                          <span className="text-muted">Silae</span> {s.silae_matricule}
+                        </>
+                      ) : s.sodeco_worker_id ? (
+                        <>
+                          {withSilae && <span className="text-muted">Sodiwe</span>} {s.sodeco_worker_id}
+                        </>
+                      ) : (
+                        <span className="text-amber-600">missing</span>
+                      )}
                     </td>
                     <td className="px-3 py-2 text-muted">{accounts.has(s.email) ? 'Yes' : 'Not yet'}</td>
                     <td className="px-3 py-1.5 text-right">
@@ -728,23 +771,56 @@ function EmployeeListCard() {
             </>
           }
         >
+          {withSilae && (
+            <fieldset className="mb-3">
+              <legend className="mb-1.5 text-sm font-medium">Whose numbers are these?</legend>
+              <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+                {(
+                  [
+                    ['sodiwe', 'Full-time employees in Belgium (Sodiwe numbers)'],
+                    ['silae', 'French employees (Silae numbers, e.g. 00001)'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <label key={value} className="flex cursor-pointer items-center gap-2">
+                    <input
+                      type="radio"
+                      name="payroll"
+                      value={value}
+                      checked={payroll === value}
+                      onChange={() => setPayroll(value)}
+                      className="accent-[var(--primary)]"
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <p className="mb-3 text-sm text-muted">
-            One employee per line: <span className="font-medium text-fg">email, full name, Sodiwe worker number</span>.
-            Copying the three columns from Excel works too. Someone who is already on the list is updated.
+            One employee per line:{' '}
+            <span className="font-medium text-fg">
+              email, full name, {payroll === 'silae' ? 'Silae number (matricule)' : 'Sodiwe worker number'}
+            </span>
+            . Copying the three columns from Excel works too. Someone who is already on the list is updated. The days
+            off they added by hand are removed: from now on they come from {payroll === 'silae' ? 'Silae' : 'Sodiwe'}.
           </p>
           <textarea
             className={`${inputClass} h-48 py-2 font-mono text-[13px]`}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={'sofie@paradisecity.be, Sofie Vermeulen, 1001\njan@paradisecity.be, Jan Peeters, 1002'}
+            placeholder={
+              payroll === 'silae'
+                ? 'camille@touquetmusicbeach.com, Camille Martin, 00001\nhugo@touquetmusicbeach.com, Hugo Bernard, 00002'
+                : 'sofie@paradisecity.be, Sofie Vermeulen, 1001\njan@paradisecity.be, Jan Peeters, 1002'
+            }
             aria-label="Employees, one per line"
             data-autofocus
           />
           {parsed.rows.length > 0 && (
             <p className="mt-2 flex items-center gap-1.5 text-sm text-emerald-600">
               <CheckCircle2 className="size-4" /> {parsed.rows.length} ready to save
-              {parsed.rows.some((r) => !r.sodeco_worker_id) &&
-                ` (${parsed.rows.filter((r) => !r.sodeco_worker_id).length} without a Sodiwe number)`}
+              {parsed.rows.some((r) => !r.number) &&
+                ` (${parsed.rows.filter((r) => !r.number).length} without a ${payroll === 'silae' ? 'Silae' : 'Sodiwe'} number)`}
             </p>
           )}
           {parsed.errors.length > 0 && (
@@ -778,8 +854,8 @@ function EmployeeListCard() {
           }
         >
           <p className="text-sm">
-            Their days off are no longer synced from Sodiwe. If they have an account, it stays; you can change their
-            status in Admin → Users.
+            Their days off are no longer synced from {removing.silae_matricule ? 'Silae' : 'Sodiwe'}. If they have an
+            account, it stays; you can change their status in Admin → Users.
           </p>
         </Dialog>
       )}
@@ -867,6 +943,107 @@ function SodiweCard({ settings }: { settings: AppSettings }) {
           <span className="font-medium">Paradise City Office - Sodiwe sync</span>. Full-time employees' days off only come
           from Sodiwe; nobody adds them by hand.
         </p>
+      </div>
+    </Card>
+  )
+}
+
+// ---------------------------------------------------------------------
+// Silae connection (France)
+// ---------------------------------------------------------------------
+
+/** GitHub runs the Silae sync every day at 05:17 UTC (.github/workflows/silae-sync.yml), often a few minutes late. */
+function nextSilaeRun(): string {
+  const now = DateTime.utc()
+  let run = now.set({ hour: 5, minute: 17, second: 0, millisecond: 0 })
+  if (run <= now) run = run.plus({ days: 1 })
+  const local = run.setZone('Europe/Brussels')
+  const day = local.hasSame(nowInBrussels(), 'day') ? 'today' : 'tomorrow'
+  return `${day} around ${local.toFormat('HH:mm')}`
+}
+
+/** Connected, but nothing is copied until it's decided which absence codes are holidays (sick leave stays out). */
+function silaeWaitingForCodes(settings: AppSettings): boolean {
+  return !settings.silae_last_sync_ok && !!settings.silae_last_sync_message?.startsWith('Nothing is copied yet')
+}
+
+function silaeStale(settings: AppSettings): boolean {
+  const last = settings.silae_last_sync_at
+  return !!last && DateTime.now().diff(DateTime.fromISO(last), 'hours').hours > 26
+}
+
+const SILAE_STALE_HINT =
+  'Check “Sync Silae absences (France)” under Actions on GitHub: GitHub pauses scheduled runs after 60 days without changes to the repository.'
+
+/** One line at the top of Admin, once Silae is connected: when it last synced and whether it worked. */
+export function SilaeStatusLine({ onDetails }: { onDetails?: () => void }) {
+  const { settings } = useAppSettings()
+  const last = settings?.silae_last_sync_at
+  if (!settings || !last) return null
+  const [dot, text] = silaeStale(settings)
+    ? ['bg-amber-500', `No sync since ${when(last)}. ${SILAE_STALE_HINT}`]
+    : silaeWaitingForCodes(settings)
+      ? ['bg-amber-500', `Connected, ${when(last)}. Nothing is copied until the absence codes are chosen (see Details).`]
+      : settings.silae_last_sync_ok
+      ? ['bg-emerald-500', `Last synced ${when(last)}. Next run ${nextSilaeRun()}.`]
+      : ['bg-red-500', `The last sync didn't work, ${when(last)}. Next run ${nextSilaeRun()}.`]
+  return (
+    <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-line bg-surface px-4 py-3 text-sm">
+      <span className={`size-2.5 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
+      <span className="font-medium">Silae sync (France)</span>
+      <span className="min-w-0 flex-1 basis-64 text-muted">{text}</span>
+      {onDetails && (
+        <button type="button" onClick={onDetails} className="text-sm font-medium text-primary hover:underline">
+          Details
+        </button>
+      )}
+    </div>
+  )
+}
+
+function SilaeCard({ settings }: { settings: AppSettings }) {
+  const ready = silaeReady(settings)
+  const synced = settings.silae_last_sync_at ?? null
+
+  return (
+    <Card
+      title="Silae connection (France)"
+      icon={<PlugZap className="size-4" />}
+      subtitle="Every morning, GitHub copies the days off of everyone on the employee list with a Silae number from Silae (the French payroll, at RFN) into the planner. Requests that aren't approved yet show as requested."
+    >
+      <div className="space-y-4">
+        {!ready ? (
+          <Alert tone="info">
+            Not set up yet. First run the database update <span className="font-medium">20261229000000_silae_france.sql</span>{' '}
+            (docs/FINISH-SETUP.md), then follow “Connect Silae” in the README.
+          </Alert>
+        ) : !synced ? (
+          <Alert tone="info">
+            Not connected yet. Follow “Connect Silae” in the README: it needs the API keys from RFN and the Silae numbers on
+            the employee list.
+          </Alert>
+        ) : silaeWaitingForCodes(settings) ? (
+          <Alert tone="warning">
+            Connected ({when(synced)}), waiting for one choice. {settings.silae_last_sync_message}
+          </Alert>
+        ) : settings.silae_last_sync_ok ? (
+          <Alert tone="success" icon={<CheckCircle2 className="size-4 text-emerald-500" />}>
+            Last sync: {when(synced)}. {settings.silae_last_sync_message}
+          </Alert>
+        ) : (
+          <Alert tone="error" icon={<TriangleAlert className="size-4 text-red-500" />}>
+            The last sync didn't work ({when(synced)}): {settings.silae_last_sync_message}
+          </Alert>
+        )}
+        {silaeStale(settings) && <Alert tone="warning">No sync for more than a day. {SILAE_STALE_HINT}</Alert>}
+        {ready && (
+          <p className="text-xs text-muted">
+            {synced && <>Next run: {nextSilaeRun()}. </>}
+            To sync right away: on GitHub, open Actions → <span className="font-medium">Sync Silae absences (France)</span>{' '}
+            → Run workflow. The French employees on the list don't add days off by hand; the Austrian team and other
+            French colleagues still do.
+          </p>
+        )}
       </div>
     </Card>
   )
