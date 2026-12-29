@@ -1,6 +1,6 @@
 # Finish the setup, step by step
 
-*Everything that's still left for you, in order. This is the only place these steps are written out: the README and the status page point here. Last updated: 21 December 2026.*
+*Everything that's still left for you, in order. This is the only place these steps are written out: the README and the status page point here. Last updated: 29 December 2026.*
 
 The app sends its emails from the shared mailbox **team-updates@paradisecity.be**, shown as **Paradise City Team**: account confirmations, password resets and the weekly email. Consultrix created it on 15 December. The app may send **only** from that mailbox: Consultrix locks it in Exchange (part 2), so nothing is allowed for the whole company.
 
@@ -10,6 +10,14 @@ The app sends its emails from the shared mailbox **team-updates@paradisecity.be*
 - **Reply to Consultrix: ready in your Outlook Drafts.** It's in the ticket thread *"RE: PCG - Claude x mail outlook connectie - T20261125.0038 - Update"*, addressed to support@consultrix.be. It isn't sent: you fill in two IDs first (part 2).
 - **The Friday email is scheduled** for every Friday at 14:00 (15:00 in summer), starting **Friday 8 January 2027**. It still sends **nothing** until you add the `CRON_SECRET` (part 9): that's your go. Christmas Day and New Year's Day are skipped either way.
 - **The team email draft is left as it is.** Its screenshots would be lost if it were edited from here, so the two small text changes are yours (part 8).
+
+## Already done for you (29 December): the French team's days off from Silae
+
+RFN answered on 29 December: they can give read access to Silae's API, the payroll file is `PARADISECI`, and they sent the four French employees' Silae numbers. Built and tested since:
+
+- **The sync** (`scripts/silae-sync.mjs`): every morning, GitHub copies the days off of the French employees on the employee list from Silae: approved ones, and requests that aren't approved yet (shown as *requested*). Sick leave stays out. It was tested against a fake Silae and a fake database, including that the public GitHub log never shows names, numbers or dates.
+- **The planner:** a Silae number on the employee list (Admin → Holidays), a *Silae connection (France)* card and status line, and *from Silae* on those days off. French employees on the list no longer add days off by hand; the Austrian team and other French colleagues still do. Nothing changes until you run the database update (part 10).
+- **Reply to RFN: ready in your Outlook Drafts** (*"RE: Paradise City Group (Touquet Music Beach Festival) - API connectie RFN …"*), not sent. It asks for what's still missing: the API keys (via Silae's API portal), the cost, and which absence codes are holidays.
 
 What's left can only be done with your own access: Microsoft Entra, the Supabase dashboard, the GitHub and Supabase secrets, and sending emails.
 
@@ -223,11 +231,34 @@ Don't click **Run workflow** there: that sends the email to everyone right away.
 
 **Done.** Delete A–E and the password from Notepad.
 
+## 10. The French team: Silae
+
+*Needs the API keys from RFN first: the reply in your Drafts asks for them. The full explanation is in the README, [step 12](../README.md#12-connect-silae-france).*
+
+1. **Send the reply to RFN** from your Drafts (check it first). RFN asks Silae for an API account for Paradise City; Silae then emails you an invitation to the **Silae API portal** (api-portal.silae.fr). Accept it.
+2. **Database update:** run [`20261229000000_silae_france.sql`](../supabase/migrations/20261229000000_silae_france.sql) in Supabase → **SQL Editor** → **New query** → paste → **Run** (as in part 7). Running it twice does no harm.
+3. **Employee list:** planner → **Admin** → **Holidays** → *Employee list* → **Add or update employees** → choose **French employees (Silae numbers)** → paste one line per person: `work email, full name, Silae number` → **Save**. Check each person's work email first: it must be the address they use (or will use) to sign in to the planner. Their days off added by hand are then removed: from now on they come from Silae.
+4. **The keys**, in the Silae API portal:
+   - **ClientID**: on the general information page;
+   - **ClientSecret**: generate it and copy it straight away (it's shown only once, and expires after a year);
+   - **subscription key**: in the menu (⋮) of the access configuration RFN made; check that the configuration is **Activé**.
+5. **GitHub** → this repository → **Settings** → **Secrets and variables** → **Actions** → **Secrets** → **New repository secret**, three times:
+   - `SILAE_CLIENT_ID` = the ClientID
+   - `SILAE_CLIENT_SECRET` = the ClientSecret
+   - `SILAE_SUBSCRIPTION_KEY` = the subscription key
+
+   Also needed (once): the variable `SUPABASE_URL` (tab **Variables**; probably already there) and the secret `SUPABASE_SERVICE_ROLE_KEY` = Supabase → **Project Settings** → **API Keys** → the *secret* key.
+6. **Test:** GitHub → **Actions** → **Sync Silae absences (France)** → **Run workflow** → *Test the connection only* → **Run workflow**. Open the run when it's done: it ends with *Absence codes Silae uses: …*. Send that line to Claude, with which codes are holidays (RFN's answer tells you). Never sick leave (*maladie*).
+7. **Go:** once the codes are in, **Run workflow** → *Show what would change (write nothing)*, then *Sync for real*. From then on it runs every morning by itself; **Admin** → **Holidays** → *Silae connection (France)* shows the last result.
+
+Put a reminder in your calendar to **renew the ClientSecret** in the Silae API portal about 11 months after step 4, and update `SILAE_CLIENT_SECRET` in GitHub.
+
 ---
 
 ## Later
 
 - **Renew the client secret** about 23 months after part 1 (your calendar reminder).
+- **Renew the Silae ClientSecret** every year (part 10).
 - **Stop the Friday email** at any time: untick *Send the weekly email automatically* in **Admin** → **Holidays**.
 - **Replies and bounces** of the weekly email arrive in team-updates@. You have *Full Access*, so you'll find it in Outlook under **Paradise City Team**.
 

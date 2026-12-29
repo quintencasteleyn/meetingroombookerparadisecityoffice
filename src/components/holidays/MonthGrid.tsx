@@ -5,6 +5,7 @@ import {
   partLabel,
   publicHolidayName,
   rangeLabel,
+  typeFromSource,
   weekdayOf,
   type Absence,
   type Person,
@@ -34,7 +35,7 @@ interface MonthGridProps {
 }
 
 export function chipClass(absence: Absence, person: Person | undefined, me: string): string {
-  const type = person?.work_type ?? (absence.source === 'sodeco' ? 'employee' : null)
+  const type = person?.work_type ?? typeFromSource(absence.source)
   return [
     'chip',
     type === 'employee'

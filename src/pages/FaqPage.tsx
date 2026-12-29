@@ -54,7 +54,8 @@ export default function FaqPage() {
           <p>
             There are three groups: full-time employees of Paradise City, freelancers and other, and the French and
             Austrian team. Full-time employees' days off come in automatically from Sodiwe, our HR system. The other two
-            groups aren't in Sodiwe, so they add their own days off here. Your group tells the planner where to look.
+            groups aren't in Sodiwe, so they add their own days off here (French employees linked to Silae, the French
+            payroll, get theirs from there). Your group tells the planner where to look.
           </p>
           <p>
             Full-time employees confirm who they are by picking their name from the list the first time they sign in.
@@ -76,6 +77,14 @@ export default function FaqPage() {
             in the planner yourself: they always come from Sodiwe.
           </p>
         </Question>
+        <Question q="I'm a French employee. Do my days off come from Silae?">
+          <p>
+            Once an admin has linked you to Silae (the French payroll), yes: request your holiday as usual, and the planner
+            copies it from Silae every morning. Requests that aren't approved yet show as requested. You then no longer
+            add them here. Until you're linked, add your own days off as below. “Your days off come from Silae” at the top
+            of Holidays tells you you're linked.
+          </p>
+        </Question>
         <Question q="I'm a freelancer or in the French or Austrian team. How do I add my days off?">
           <p>
             Open Holidays and click the first day off in the calendar, or click “Add days off”. Pick the first and last day.
@@ -92,14 +101,14 @@ export default function FaqPage() {
         <Question q="How do I change or remove days off I added?">
           <p>
             Click one of those days in the calendar to change them, or look under “Your days off” on the right and use
-            the pencil to change them or the bin to remove them. Days off that come from Sodiwe can only be changed in
-            Sodiwe.
+            the pencil to change them or the bin to remove them. Days off that come from Sodiwe or Silae can only be
+            changed there.
           </p>
         </Question>
         <Question q="Who can see my days off?">
           <p>
             Everyone with an account sees your name on the days you're off. Nobody sees why: the type of leave and
-            balances stay in Sodiwe.
+            balances stay in Sodiwe and Silae.
           </p>
         </Question>
         <Question q="What is the weekly email?">
@@ -113,8 +122,9 @@ export default function FaqPage() {
         </Question>
         <Question q="My days off are missing or wrong.">
           <p>
-            Full-time employees: check Sodiwe first. The planner copies it every day around 11:00. Everyone else: change them
-            yourself. Still not right? Ask one of the admins.
+            Full-time employees: check Sodiwe first. The planner copies it every day around 11:00. French employees linked
+            to Silae: check Silae; the planner copies it every morning. Everyone else: change them yourself. Still not
+            right? Ask one of the admins.
           </p>
           {adminList}
         </Question>

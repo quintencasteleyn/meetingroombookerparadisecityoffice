@@ -4,6 +4,7 @@ import {
   partLabel,
   publicHolidayName,
   rangeLabel,
+  typeFromSource,
   weekdayOf,
   type Absence,
   type Person,
@@ -24,9 +25,9 @@ function longDay(day: string): string {
 }
 
 function sourceText(absence: Absence, person: Person | undefined): string {
-  const type = person?.work_type ?? (absence.source === 'sodeco' ? 'employee' : null)
+  const type = person?.work_type ?? typeFromSource(absence.source)
   const who = type ? WORK_TYPE_SHORT[type] : 'Group not chosen yet'
-  const where = absence.source === 'sodeco' ? 'from Sodiwe' : 'added in the app'
+  const where = absence.source === 'sodeco' ? 'from Sodiwe' : absence.source === 'silae' ? 'from Silae' : 'added in the app'
   return `${who} · ${where}`
 }
 

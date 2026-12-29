@@ -1,6 +1,6 @@
 # Paradise City Office: status
 
-*Last updated: 21 December 2026*
+*Last updated: 29 December 2026*
 
 ## At a glance
 
@@ -13,6 +13,7 @@
 | Meeting rooms | ⏸️ Paused: hidden from the menu, Admin and the FAQ. Bookings are kept |
 | Weekly "who's off" email | ⏸️ Built and scheduled for Fridays from **8 January 2027**, but nothing is sent until you add the `CRON_SECRET` (your go) and sending from Microsoft 365 is set up. It sends from the shared mailbox team-updates@paradisecity.be (*Paradise City Team*) |
 | Sodiwe connection | ✅ **Works from your computer** (4 December): certificate accepted, 64 days off for 7 employees read. Runs every day at 11:00 |
+| Silae connection (French team) | 🔧 **Built and tested** (29 December), waiting for the API keys from RFN/Silae and the database update (FINISH-SETUP part 10). Runs every morning on GitHub once the keys are there |
 | Admin "view as" | ✅ Admins can see and try the app as a colleague of each group; days off added that way are a practice, never saved |
 
 ## Done
@@ -46,6 +47,7 @@
 - 25 November: from GitHub, port 443 of `docs.sodiwe.be` gives no answer at all (a firewall). 2 December: from your computer, the browser gets Sodiwe's "403 Forbidden" page, so your connection gets through (the 403 is only because a browser doesn't present the certificate).
 
 - **Shared mailbox team-updates@paradisecity.be** (15 December): Consultrix created it, shown as *Paradise City Team*, with Send As and Full Access for you. They didn't allow *Mail.Send* for the whole company, so the app will be locked to this one mailbox in Exchange (FINISH-SETUP part 2). The setup guide was rewritten for this on 21 December.
+- **Silae sync for the French team** (29 December). RFN confirmed read access to Silae's API, the payroll file `PARADISECI`, and sent the four French employees' Silae numbers and their absences in 2025–2026. Built since: the sync on GitHub every morning (approved absences, plus requests shown as *requested*; only the absence codes chosen as holidays), Silae numbers on the employee list, a *Silae connection (France)* card and status line, *from Silae* on those days off. Tested against a fake Silae and a fake database (21 tests, also checking the public log never shows names, numbers or dates), and the database update on a local Postgres (24 checks). Silae's terms don't allow AI tools on its API: the sync is plain code in GitHub, and Claude never gets the keys. The employee data from RFN is kept out of this repository. A reply to RFN asking for the keys, the cost and the absence codes is in your Drafts.
 - **Prepared on 21 December** (everything that didn't need your access): the app sends from team-updates@ and links to the planner by itself, so Supabase only needs the three Microsoft values; the Friday schedule is on from 8 January 2027 but waits for your `CRON_SECRET`; the reply to Consultrix is ready in your Outlook Drafts with two IDs to fill in. The team email draft was left as it is, because editing it from here would remove its screenshots.
 
 ## Waiting on you
@@ -60,14 +62,14 @@ The click-by-click steps for 1–3 are in **[FINISH-SETUP.md](FINISH-SETUP.md)**
 
 **When you want:**
 
-4. **The Friday email, your go** (part 9): the schedule is ready for Fridays from 8 January 2027. Check the recipients in Admin → Holidays (by default everyone with an account plus the employee list, in BCC), then add the same `CRON_SECRET` in Supabase and GitHub. Needs item 1 first.
-5. **Replace the legacy Supabase keys** (security clean-up): new keys in Supabase, the website's key in GitHub, and the Sodiwe setup on your computer run again with the new secret key. Claude walks you through it.
-6. **Names in capitals** (e.g. "TILLO L."): they come from the employee list. To change them, paste the list again with normal capitalisation in **Admin → Holidays → Add or update employees**.
-7. **Renewal reminder** in your calendar for the Microsoft client secret, about 23 months after you create it (part 1, step 9).
+4. **The French team's days off from Silae** (FINISH-SETUP part 10): send the reply to RFN in your Drafts; when Silae's API portal invitation and keys arrive, run the database update, put the French employees on the employee list, add three GitHub secrets and run the test.
+5. **The Friday email, your go** (part 9): the schedule is ready for Fridays from 8 January 2027. Check the recipients in Admin → Holidays (by default everyone with an account plus the employee list, in BCC), then add the same `CRON_SECRET` in Supabase and GitHub. Needs item 1 first.
+6. **Replace the legacy Supabase keys** (security clean-up): new keys in Supabase, the website's key in GitHub, and the Sodiwe setup on your computer run again with the new secret key. Claude walks you through it.
+7. **Names in capitals** (e.g. "TILLO L."): they come from the employee list. To change them, paste the list again with normal capitalisation in **Admin → Holidays → Add or update employees**.
+8. **Renewal reminder** in your calendar for the Microsoft client secret, about 23 months after you create it (part 1, step 9).
 
 **Later, ideas:**
 
-- French office: the API link with their social secretariat, mentioned in your team email. When you have their documentation, a sync like Sodiwe's can be built.
 - *PG GF Event: Uberkikz & fumi* (22 May 2027) wasn't added with the festivals. Add it in **Admin → Holidays → Special days** if you want it in the calendar.
 - Meeting rooms are paused; switch them back on whenever you want.
 - The repository is public. That's fine for the code (no secrets in it, logs only show counts). Make it private only if you prefer; GitHub Pages on a private repository needs a paid GitHub plan.
@@ -112,5 +114,9 @@ Nothing. (Whether the holidays are in Prisma's absence calendar was answered in 
 | #24 | The app sends email from quinten@paradisecity.be |
 | #25 | One step-by-step guide for what's left: docs/FINISH-SETUP.md |
 | #26 | @paradiesgartenfestival.at can sign up; the 2027 festivals as special days |
+| #27 | Setup guide for sending from team-updates@paradisecity.be |
+| #28 | Built-in sender and planner address; the Friday email scheduled from 8 January 2027 |
+| #29 | Setup guide: the email options side by side (free, paid, preferred) |
+| #30 | The French team's days off from Silae: sync, Silae numbers on the employee list, Silae connection card |
 
 Setup details for every step are in the [README](../README.md).

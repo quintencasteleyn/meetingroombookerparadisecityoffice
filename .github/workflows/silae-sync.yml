@@ -1,0 +1,74 @@
+# Copies the French team's days off from Silae (RFN's payroll software) into
+# the holiday planner, every morning. Until the Silae settings are added
+# (README → "Connect Silae"), every run just says so and stops.
+# Silae updates its platform every night between 01:00 and 05:00, so the
+# run is in the morning. This repository is public, so the log only ever
+# shows counts and absence codes.
+name: Sync Silae absences (France)
+
+on:
+  schedule:
+    # Every day at 05:17 UTC: 06:17 in Brussels in winter, 07:17 in summer.
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'What to do'
+        type: choice
+        default: 'Test the connection only'
+        options:
+          - 'Test the connection only'
+          - 'Show what would change (write nothing)'
+          - 'Sync for real'
+
+concurrency:
+  group: silae-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MODE: ${{ inputs.mode || 'Sync for real' }}
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SILAE_CLIENT_ID: ${{ secrets.SILAE_CLIENT_ID }}
+      SILAE_CLIENT_SECRET: ${{ secrets.SILAE_CLIENT_SECRET }}
+      SILAE_SUBSCRIPTION_KEY: ${{ secrets.SILAE_SUBSCRIPTION_KEY }}
+      SILAE_DOSSIER: ${{ vars.SILAE_DOSSIER }}
+      SILAE_ABSENCE_CODES: ${{ vars.SILAE_ABSENCE_CODES }}
+      SILAE_EXCLUDE_CODES: ${{ vars.SILAE_EXCLUDE_CODES }}
+      SILAE_REQUESTS: ${{ vars.SILAE_REQUESTS }}
+      SILAE_API_URL: ${{ vars.SILAE_API_URL }}
+      SILAE_TOKEN_URL: ${{ vars.SILAE_TOKEN_URL }}
+    steps:
+      - name: Check the settings
+        id: check
+        run: |
+          case "$MODE" in
+            'Test the connection only') echo "flag=--test" >> "$GITHUB_OUTPUT" ;;
+            'Show what would change (write nothing)') echo "flag=--dry-run" >> "$GITHUB_OUTPUT" ;;
+            *) echo "flag=" >> "$GITHUB_OUTPUT" ;;
+          esac
+          if [ -z "$SILAE_CLIENT_ID" ] || [ -z "$SILAE_CLIENT_SECRET" ] || [ -z "$SILAE_SUBSCRIPTION_KEY" ]; then
+            echo "::notice::Silae is not connected yet (the secrets SILAE_CLIENT_ID, SILAE_CLIENT_SECRET and SILAE_SUBSCRIPTION_KEY are needed). Skipping."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif [ "$MODE" != 'Test the connection only' ] && { [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; }; then
+            echo "::error::Add the variable SUPABASE_URL and the secret SUPABASE_SERVICE_ROLE_KEY (see README)."
+            exit 1
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.check.outputs.ready == 'true'
+        run: npm ci
+      - name: Run
+        if: steps.check.outputs.ready == 'true'
+        run: node --experimental-strip-types --no-warnings scripts/silae-sync.mjs ${{ steps.check.outputs.flag }}

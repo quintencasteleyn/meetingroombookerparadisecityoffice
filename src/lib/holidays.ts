@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase'
-import type { Absence, Person, SpecialDay } from '../../supabase/functions/_shared/holidays'
+import type { Absence, Payroll, Person, SpecialDay, WorkType } from '../../supabase/functions/_shared/holidays'
 
 export * from '../../supabase/functions/_shared/holidays'
 
@@ -17,6 +17,10 @@ export interface AppSettings {
   sodeco_last_sync_at: string | null
   sodeco_last_sync_ok: boolean | null
   sodeco_last_sync_message: string | null
+  /** Missing until the Silae database update (20261229000000_silae_france.sql) has run. */
+  silae_last_sync_at?: string | null
+  silae_last_sync_ok?: boolean | null
+  silae_last_sync_message?: string | null
 }
 
 export const ABSENCE_COLUMNS = 'id, person_email, start_date, end_date, day_part, status, source'
@@ -24,6 +28,24 @@ export const ABSENCE_COLUMNS = 'id, person_email, start_date, end_date, day_part
 /** Everyone except full-time employees adds their own days off. */
 export function addsOwnDaysOff(type: string | null | undefined): boolean {
   return type === 'freelancer' || type === 'france_austria'
+}
+
+/** Where someone's days off come from: Sodiwe (Belgian full-time), Silae (French team on the employee list), or null: they add their own. */
+export function payrollOf(person: { work_type: WorkType | null; from_payroll?: Payroll | null } | null | undefined): Payroll | null {
+  if (!person) return null
+  return person.from_payroll ?? (person.work_type === 'employee' ? 'sodiwe' : null)
+}
+
+/** Does this person add their own days off? Not when they come from Sodiwe or Silae. */
+export function personAddsOwn(person: { work_type: WorkType | null; from_payroll?: Payroll | null } | null | undefined): boolean {
+  return !!person && addsOwnDaysOff(person.work_type) && !person.from_payroll
+}
+
+export const PAYROLL_NAME: Record<Payroll, string> = { sodiwe: 'Sodiwe', silae: 'Silae' }
+
+/** The group of someone not in the planner's list, guessed from where their days off come from. */
+export function typeFromSource(source: Absence['source']): WorkType | null {
+  return source === 'sodeco' ? 'employee' : source === 'silae' ? 'france_austria' : null
 }
 
 /** Days off overlapping [from, to] (ISO dates), refreshed live when anyone changes them. */
